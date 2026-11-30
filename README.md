@@ -62,3 +62,7 @@ Funciona em tela cheia (botão ⛶ ou "Instalar app"), joystick flutuante, vibra
 Arte: [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) por Pixel-boy (CC0). Retratos de diálogo, água, ponte e runas desenhados em código.
 
 
+
+
+## 3D
+Motor 3D com [Three.js](https://threejs.org). Modelos 3D: KayKit Adventurers, Skeletons e Medieval Hexagon de Kay Lousberg (CC0), otimizados com glTF-Transform + meshopt.

@@ -164,3 +164,12 @@ canvas.bigmap { width: 100%; height: auto; image-rendering: pixelated; border-ra
 .codekeys button:last-child { flex-basis: 100%; font-family: inherit; font-size: 14px; }
 
 .neartip { color: #ffe08a; font-size: 14px; margin-top: 6px; font-weight: 400; }
+
+#fade { position: fixed; inset: 0; background: #1a1230; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 50; }
+#fade.on { opacity: 1; }
+#loading { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(circle at 50% 40%, #3a5fb0, #141a3a 70%); color: #fff; transition: opacity .6s; }
+#loading.done { opacity: 0; pointer-events: none; }
+#loading .lt { font: 800 2.2rem system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 3px 0 #0008; }
+#loading .lb { width: min(70vw, 360px); height: 10px; border-radius: 6px; background: #ffffff22; overflow: hidden; }
+#loading .lb i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6fe4ff, #ffd45e); transition: width .2s; }

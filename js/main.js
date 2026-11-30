@@ -52,27 +52,7 @@
   window.addEventListener('pagehide', function () { G.saveNow(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') G.saveNow(); });
   Mobile.init();
-  window.game = new Phaser.Game({
-    type: Phaser.AUTO, parent: 'game', backgroundColor: '#0b1220',
-    scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
-    render: { pixelArt: true, roundPixels: true, antialias: false },
-    input: { activePointers: 3 },
-    scene: [Scenes.Boot, Scenes.World]
-  });
-})();
-
-/* Garante que o jogo acompanhe giro de tela / barra do navegador (alguns celulares não avisam o Phaser a tempo). */
-(function () {
-  var last = '';
-  function fit() {
-    var g = window.game, el = document.getElementById('game'); if (!g || !g.scale || !el) return;
-    var w = el.clientWidth, h = el.clientHeight, k = w + 'x' + h;
-    if (k === last || !w || !h) return; last = k;
-    if (g.scale.width !== w || g.scale.height !== h) g.scale.resize(w, h);
-  }
-  ['resize', 'orientationchange'].forEach(function (e) { window.addEventListener(e, function () { fit(); setTimeout(fit, 120); setTimeout(fit, 450); }); });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { setTimeout(fit, 60); });
-  setInterval(fit, 700);
+  World3D.start();
 })();
 
 /* Ao voltar para o navegador, o celular pode ter descartado a memória gráfica (chão/árvores/minimapa somem).
