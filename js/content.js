@@ -35,6 +35,124 @@
   /* ---------- Desafios ---------- */
   var CH = {};
 
+  /* ---------- Parte 1: lógica de programação (sem código) ---------- */
+  var QC = function (q, opts, ans, why) { return { t: 'choice', q: q, opts: opts, ans: ans, why: why }; };
+  var QO = function (q, items, why) { return { t: 'order', q: q, items: items, why: why }; };
+
+  CH['vila.l1'] = {
+    kind: 'quiz',
+    title: T('O que é um algoritmo?', 'What is an algorithm?'),
+    lesson: [
+      T('Antes de escrever código, aprendemos a pensar como o computador. Um algoritmo é uma sequência de passos, bem definidos e em ordem, que resolve um problema. Uma receita de bolo é um algoritmo.',
+        'Before writing code, we learn to think like a computer. An algorithm is a sequence of clear steps, in order, that solves a problem. A cake recipe is an algorithm.'),
+      T('O computador faz exatamente o que mandamos, nem mais nem menos. Por isso a ordem dos passos e a clareza de cada um importam muito.',
+        'The computer does exactly what we tell it, no more and no less. That is why the order and clarity of each step matter so much.')
+    ],
+    steps: [
+      QO(T('Monte o algoritmo para fazer um chá. Toque nos passos na ordem certa.', 'Build the algorithm for making tea. Tap the steps in the right order.'),
+        [T('Ferver a água', 'Boil the water'), T('Colocar o saquinho na xícara', 'Put the tea bag in the cup'), T('Despejar a água quente', 'Pour in the hot water'), T('Esperar três minutos', 'Wait three minutes'), T('Tirar o saquinho e beber', 'Remove the bag and drink')],
+        T('Trocar a ordem estraga o resultado: é por isso que a sequência importa.', 'Swapping the order ruins the result: that is why sequence matters.')),
+      QC(T('Qual frase descreve melhor um algoritmo?', 'Which sentence best describes an algorithm?'),
+        [T('Um programa que só funciona em Python', 'A program that only works in Python'), T('Uma sequência de passos claros para resolver um problema', 'A sequence of clear steps to solve a problem'), T('Um tipo de computador muito rápido', 'A very fast kind of computer')], 1,
+        T('Algoritmo é a ideia; o código é só uma forma de escrevê-la.', 'The algorithm is the idea; code is just one way of writing it down.')),
+      QC(T('Um robô recebeu o passo "abra a porta", mas a porta está trancada e o passo anterior não pedia a chave. O que faltou?', 'A robot was told "open the door", but the door is locked and no earlier step asked for the key. What was missing?'),
+        [T('Um passo claro e completo (pegar a chave)', 'A clear, complete step (get the key)'), T('Um robô mais forte', 'A stronger robot'), T('Nada, o robô é que errou', 'Nothing, the robot is at fault')], 0,
+        T('Algoritmos precisam prever tudo que é necessário: o computador não adivinha.', 'Algorithms must spell out everything needed: the computer cannot guess.'))
+    ],
+    reward: { xp: 25, coins: 15, crystal: 0 }
+  };
+
+  CH['vila.l2'] = {
+    kind: 'quiz',
+    title: T('Seguindo instruções', 'Following instructions'),
+    lesson: [
+      T('Um programa roda uma instrução por vez, de cima para baixo. Para entender o que ele faz, você pode simular: acompanhe cada linha e anote o que muda. Isso se chama teste de mesa.',
+        'A program runs one instruction at a time, from top to bottom. To understand what it does you can simulate it: follow each line and note what changes. This is called tracing.'),
+      T('Imagine um robô num tabuleiro. "Avançar" move uma casa na direção em que ele olha. "Virar à direita" só gira o robô, sem andar.',
+        'Imagine a robot on a grid. "Move forward" goes one square in the direction it faces. "Turn right" only rotates the robot, with no movement.')
+    ],
+    steps: [
+      QC(T('O robô está em (0,0) olhando para cima (norte). Instruções: avançar, avançar, virar à direita, avançar. Onde ele termina? (x,y — avançar para cima aumenta y, para a direita aumenta x)', 'The robot is at (0,0) facing up (north). Instructions: forward, forward, turn right, forward. Where does it end? (x,y — going up raises y, going right raises x)'),
+        [T('(1, 2)', '(1, 2)'), T('(0, 3)', '(0, 3)'), T('(2, 1)', '(2, 1)')], 0,
+        T('Duas casas para cima, giro para a direita, uma para a direita: (1, 2).', 'Two squares up, turn right, one to the right: (1, 2).')),
+      QO(T('Para o robô ir do (0,0) até (2,0) olhando para cima e voltar a olhar para cima, qual sequência funciona? Ordene.', 'For the robot to go from (0,0) to (2,0) facing up, and end facing up again, which sequence works? Order it.'),
+        [T('Virar à direita', 'Turn right'), T('Avançar', 'Move forward'), T('Avançar', 'Move forward'), T('Virar à esquerda', 'Turn left')],
+        T('Gira, anda duas vezes e gira de volta: a ordem muda o destino.', 'Turn, walk twice, turn back: order changes the destination.')),
+      QC(T('Se você trocar a ordem para: virar à direita, avançar, avançar, avançar, o que acontece com o resultado da primeira pergunta?', 'If you swap to: turn right, forward, forward, forward, what happens compared to the first question?'),
+        [T('Fica igual', 'It stays the same'), T('Muda: o robô termina em outro lugar', 'It changes: the robot ends up elsewhere'), T('O robô desliga', 'The robot shuts down')], 1,
+        T('Mesmos passos, ordem diferente, resultado diferente.', 'Same steps, different order, different result.'))
+    ],
+    reward: { xp: 25, coins: 15, crystal: 0 }
+  };
+
+  CH['vila.l3'] = {
+    kind: 'quiz',
+    title: T('Variáveis: caixinhas com nome', 'Variables: named boxes'),
+    lesson: [
+      T('Uma variável é uma caixinha com um nome que guarda um valor. Podemos trocar o valor guardado a qualquer momento. Escrevemos "moedas ← 5" para dizer: guarde 5 na caixinha moedas.',
+        'A variable is a named box that holds a value. We can change the stored value at any time. We write "coins ← 5" to say: put 5 in the box called coins.'),
+      T('Atenção: "b ← a" copia o valor de a naquele momento. Se a mudar depois, b continua com o valor antigo.',
+        'Careful: "b ← a" copies the value a has at that moment. If a changes later, b keeps the old value.')
+    ],
+    steps: [
+      QC(T('moedas ← 5\nmoedas ← moedas + 3\nQuanto vale moedas?', 'coins ← 5\ncoins ← coins + 3\nWhat is coins now?'),
+        [T('5', '5'), T('8', '8'), T('3', '3')], 1, T('Pega o 5, soma 3 e guarda de volta: 8.', 'Take 5, add 3 and store it back: 8.')),
+      QC(T('a ← 5\nb ← a\na ← 9\nQuanto vale b?', 'a ← 5\nb ← a\na ← 9\nWhat is b?'),
+        [T('9', '9'), T('5', '5'), T('14', '14')], 1, T('b copiou o 5 antes de a mudar. Cada caixinha é independente.', 'b copied 5 before a changed. Each box is independent.')),
+      QO(T('Para trocar o conteúdo de duas caixinhas (a e b), precisamos de uma terceira, temp. Ordene os passos.', 'To swap the contents of two boxes (a and b) we need a third one, temp. Order the steps.'),
+        [T('temp ← a', 'temp ← a'), T('a ← b', 'a ← b'), T('b ← temp', 'b ← temp')],
+        T('Guardamos a em temp antes de sobrescrever, e depois devolvemos.', 'We save a in temp before overwriting it, then give it back.'))
+    ],
+    reward: { xp: 30, coins: 15, crystal: 0 }
+  };
+
+  CH['vila.l4'] = {
+    kind: 'quiz',
+    title: T('Decisões: se... senão', 'Decisions: if... else'),
+    lesson: [
+      T('Programas tomam decisões com condições. "Se chover, leve guarda-chuva; senão, leve óculos de sol." Uma condição é uma pergunta de resposta verdadeiro ou falso.',
+        'Programs make decisions with conditions. "If it rains, take an umbrella; otherwise take sunglasses." A condition is a question with a true or false answer.'),
+      T('Podemos combinar condições: E (as duas precisam ser verdadeiras) e OU (basta uma). Só um dos caminhos do se/senão é executado.',
+        'We can combine conditions: AND (both must be true) and OR (one is enough). Only one path of an if/else is executed.')
+    ],
+    steps: [
+      QC(T('SE energia < 20 ENTÃO descansar SENÃO explorar\nCom energia = 35, o que o herói faz?', 'IF energy < 20 THEN rest ELSE explore\nWith energy = 35, what does the hero do?'),
+        [T('Descansar', 'Rest'), T('Explorar', 'Explore'), T('As duas coisas', 'Both')], 1, T('35 não é menor que 20: vale o SENÃO.', '35 is not less than 20: the ELSE applies.')),
+      QC(T('SE tem_chave E nivel >= 3 ENTÃO abrir\nCom tem_chave = verdadeiro e nivel = 2, a porta...', 'IF has_key AND level >= 3 THEN open\nWith has_key = true and level = 2, the door...'),
+        [T('Abre', 'Opens'), T('Não abre', 'Stays closed'), T('Quebra', 'Breaks')], 1, T('Com E, as duas condições precisam ser verdadeiras, e o nível não basta.', 'With AND both conditions must be true, and the level is not enough.')),
+      QC(T('SE sol OU feriado ENTÃO passear\nCom sol = falso e feriado = verdadeiro, o que acontece?', 'IF sunny OR holiday THEN go out\nWith sunny = false and holiday = true, what happens?'),
+        [T('Passeia', 'Goes out'), T('Fica em casa', 'Stays home'), T('Depende do dia da semana', 'Depends on the weekday')], 0, T('Com OU basta uma condição verdadeira.', 'With OR a single true condition is enough.')),
+      QO(T('Monte a decisão de nota: ordene do primeiro teste ao último (o mais restrito vem primeiro).', 'Build the grade decision: order from first test to last (the most restrictive comes first).'),
+        [T('SE nota >= 90 ENTÃO A', 'IF score >= 90 THEN A'), T('SENÃO SE nota >= 70 ENTÃO B', 'ELSE IF score >= 70 THEN B'), T('SENÃO C', 'ELSE C')],
+        T('O computador para no primeiro teste verdadeiro, por isso a ordem importa.', 'The computer stops at the first true test, so order matters.'))
+    ],
+    reward: { xp: 30, coins: 20, crystal: 0 }
+  };
+
+  CH['vila.l5'] = {
+    kind: 'quiz',
+    title: T('Repetições: laços', 'Repetition: loops'),
+    lesson: [
+      T('Quando uma tarefa se repete, usamos um laço: "repita 3 vezes: ...". Em vez de escrever o mesmo passo várias vezes, escrevemos uma vez e mandamos repetir.',
+        'When a task repeats, we use a loop: "repeat 3 times: ...". Instead of writing the same step many times, we write it once and tell the computer to repeat it.'),
+      T('Todo laço precisa terminar. Se a condição de parada nunca acontece, o programa fica preso para sempre: é um laço infinito.',
+        'Every loop must end. If the stop condition never happens, the program is stuck forever: that is an infinite loop.')
+    ],
+    steps: [
+      QC(T('total ← 0\nrepita 3 vezes: total ← total + 2\nQuanto vale total no fim?', 'total ← 0\nrepeat 3 times: total ← total + 2\nWhat is total at the end?'),
+        [T('2', '2'), T('6', '6'), T('5', '5')], 1, T('0 → 2 → 4 → 6.', '0 → 2 → 4 → 6.')),
+      QC(T('Quantas linhas o programa mostra?\nrepita 4 vezes: mostrar "Olá"', 'How many lines does this program show?\nrepeat 4 times: show "Hi"'),
+        [T('1', '1'), T('4', '4'), T('Infinitas', 'Infinitely many')], 1, T('Uma linha por repetição.', 'One line per repetition.')),
+      QC(T('x ← 10\nENQUANTO x > 0: mostrar x\nO que há de errado?', 'x ← 10\nWHILE x > 0: show x\nWhat is wrong?'),
+        [T('x nunca diminui, então o laço nunca termina', 'x never decreases, so the loop never ends'), T('Falta mostrar o x', 'x is not shown'), T('Nada', 'Nothing')], 0, T('É preciso mudar x dentro do laço (por exemplo, x ← x − 1).', 'x must change inside the loop (for example x ← x − 1).')),
+      QO(T('Ordene o laço de contagem regressiva para que ele funcione e termine.', 'Order the countdown loop so it works and ends.'),
+        [T('x ← 3', 'x ← 3'), T('ENQUANTO x > 0:', 'WHILE x > 0:'), T('    mostrar x', '    show x'), T('    x ← x − 1', '    x ← x − 1')],
+        T('Valor inicial, condição, ação e atualização: os quatro ingredientes de um laço.', 'Start value, condition, action and update: the four ingredients of a loop.'))
+    ],
+    reward: { xp: 35, coins: 20, crystal: 1 }
+  };
+
+  /* ---------- Parte 2: Python ---------- */
   CH['vila.c1'] = {
     title: T('Primeiras palavras', 'First words'),
     lesson: [
@@ -215,85 +333,129 @@
   };
 
   /* ---------- Regiões ---------- */
+  var N = function (kind, x, y) { return { type: 'node', kind: kind, x: x, y: y }; };
   var REGIONS = {
     vila: {
-      id: 'vila', name: T('Vila Byte', 'Byte Village'), theme: 'meadow', w: 34, h: 24, seed: 7, treeDensity: 0.11,
-      start: { x: 3, y: 12 },
-      river: { x: 26, w: 2 }, bridge: { x1: 26, y1: 11, x2: 27, y2: 13 },
-      paths: [
-        { x1: 2, y1: 12, x2: 33, y2: 12 },
-        { x1: 9, y1: 9, x2: 9, y2: 12 }, { x1: 13, y1: 12, x2: 13, y2: 15 }, { x1: 17, y1: 9, x2: 17, y2: 12 },
-        { x1: 20, y1: 12, x2: 20, y2: 15 }, { x1: 23, y1: 10, x2: 23, y2: 12 }, { x1: 6, y1: 11, x2: 6, y2: 12 }
+      id: 'vila', name: T('Vila Byte', 'Byte Village'), theme: 'meadow', w: 46, h: 34, seed: 7, forest: 0.5,
+      start: { x: 4, y: 17 },
+      river: { x0: 38, amp: 1.5, per: 6, w: 2 }, bridge: { y1: 17, y2: 18 },
+      ponds: [{ x: 10, y: 29, rx: 5, ry: 3 }, { x: 33, y: 8, rx: 3, ry: 2 }, { x: 31, y: 29, rx: 4, ry: 3 }],
+      plazas: [{ x: 19, y: 14, w: 6, h: 5 }],
+      trails: [
+        [[4, 17], [9, 17], [9, 14], [14, 14], [14, 16], [19, 16]],
+        [[9, 14], [9, 8], [5, 8]],
+        [[21, 14], [21, 9], [16, 9], [16, 5]],
+        [[21, 9], [21, 6]],
+        [[21, 9], [27, 9], [27, 5]],
+        [[24, 16], [30, 16], [30, 17], [37, 17]],
+        [[40, 17], [45, 17]],
+        [[21, 18], [21, 25], [15, 25], [15, 28]],
+        [[21, 25], [28, 25], [28, 28]],
+        [[10, 17], [10, 22], [6, 22]]
       ],
-      houses: [{ x: 2, y: 5, style: 'blue' }, { x: 12, y: 4, style: 'red' }, { x: 20, y: 4, style: 'blue' }, { x: 29, y: 5, style: 'red' }, { x: 29, y: 17, style: 'blue' }],
-      fences: [{ x: 2, y: 8, len: 4, dir: 'h' }, { x: 6, y: 16, len: 5, dir: 'h' }],
-      exits: [{ side: 'E', y1: 11, y2: 13, to: 'floresta', spawn: { x: 2, y: 12 } }],
-      order: ['vila.c1', 'vila.c2', 'vila.c3', 'vila.c4', 'vila.c5'],
-      gate: { level: 3, cost: { wood: 8, stone: 6, crystal: 3 } },
+      houses: [{ x: 11, y: 2, style: 'cabin' }, { x: 23, y: 3, style: 'hut' }, { x: 29, y: 2, style: 'dome' }, { x: 4, y: 4, style: 'hut' }, { x: 3, y: 24, style: 'hut' }, { x: 33, y: 22, style: 'cabin' }],
+      fences: [{ x: 2, y: 19, len: 4, dir: 'h' }, { x: 17, y: 20, len: 3, dir: 'h' }],
+      exits: [{ side: 'E', y1: 16, y2: 18, to: 'floresta', spawn: { x: 2, y: 17 } }],
+      order: ['vila.l1', 'vila.l2', 'vila.l3', 'vila.l4', 'vila.l5', 'vila.c1', 'vila.c2', 'vila.c3', 'vila.c4', 'vila.c5'],
+      gate: { level: 4, cost: { wood: 8, stone: 6, crystal: 3 } },
       objects: [
-        { type: 'sign', x: 4, y: 10, text: T('Vila Byte. Siga a trilha para leste. As Pedras do Saber ensinam programação: fale com Ada para começar.', 'Byte Village. Follow the trail east. The Stones of Knowledge teach programming: talk to Ada to begin.') },
-        { type: 'npc', id: 'ada', x: 6, y: 10, name: 'Ada', color: 0x8b5cf6 },
-        { type: 'stone', id: 'vila.c1', x: 9, y: 9 }, { type: 'stone', id: 'vila.c2', x: 13, y: 15 },
-        { type: 'stone', id: 'vila.c3', x: 17, y: 9 }, { type: 'stone', id: 'vila.c4', x: 20, y: 15 },
-        { type: 'stone', id: 'vila.c5', x: 23, y: 10 },
-        { type: 'shop', x: 7, y: 14 }, { type: 'bench', x: 10, y: 14 },
-        { type: 'bridge', x: 25, y: 12, solid: false },
-        { type: 'node', kind: 'tree', x: 6, y: 6 }, { type: 'node', kind: 'tree', x: 9, y: 5 }, { type: 'node', kind: 'tree', x: 16, y: 6 },
-        { type: 'node', kind: 'tree', x: 18, y: 5 }, { type: 'node', kind: 'tree', x: 24, y: 6 },
-        { type: 'node', kind: 'tree', x: 5, y: 19 }, { type: 'node', kind: 'tree', x: 9, y: 20 }, { type: 'node', kind: 'tree', x: 15, y: 19 },
-        { type: 'node', kind: 'tree', x: 21, y: 19 }, { type: 'node', kind: 'tree', x: 24, y: 16 },
-        { type: 'node', kind: 'rock', x: 13, y: 8 }, { type: 'node', kind: 'rock', x: 25, y: 6 }, { type: 'node', kind: 'rock', x: 3, y: 16 },
-        { type: 'node', kind: 'rock', x: 18, y: 17 }, { type: 'node', kind: 'rock', x: 23, y: 20 }, { type: 'node', kind: 'rock', x: 12, y: 19 }
+        { type: 'sign', x: 6, y: 16, text: T('Vila Byte. Fale com Ada para começar. As Pedras do Saber ensinam lógica e depois Python.', 'Byte Village. Talk to Ada to begin. The Stones of Knowledge teach logic first, then Python.') },
+        { type: 'npc', id: 'ada', x: 7, y: 18, name: 'Ada' },
+        { type: 'crystal', x: 21, y: 16, solid: true },
+        { type: 'stone', id: 'vila.l1', x: 10, y: 11 }, { type: 'stone', id: 'vila.l2', x: 7, y: 9 },
+        { type: 'stone', id: 'vila.l3', x: 15, y: 8 }, { type: 'stone', id: 'vila.l4', x: 20, y: 7 }, { type: 'stone', id: 'vila.l5', x: 28, y: 8 },
+        { type: 'stone', id: 'vila.c1', x: 22, y: 22 }, { type: 'stone', id: 'vila.c2', x: 17, y: 26 }, { type: 'stone', id: 'vila.c3', x: 14, y: 23 },
+        { type: 'stone', id: 'vila.c4', x: 27, y: 27 }, { type: 'stone', id: 'vila.c5', x: 30, y: 15 },
+        { type: 'shop', x: 26, y: 14 }, { type: 'bench', x: 18, y: 19 },
+        { type: 'bridge', x: 36, y: 17, solid: false },
+        N('tree', 6, 13), N('tree', 13, 7), N('tree', 18, 3), N('tree', 26, 11), N('tree', 32, 12), N('tree', 8, 24),
+        N('tree', 24, 21), N('tree', 12, 20), N('tree', 20, 29), N('tree', 25, 30), N('tree', 41, 12),
+        N('rock', 12, 13), N('rock', 25, 8), N('rock', 3, 15), N('rock', 18, 23), N('rock', 25, 24), N('rock', 35, 14), N('rock', 42, 22), N('rock', 14, 10)
       ]
     },
     floresta: {
-      id: 'floresta', name: T('Floresta Lógica', 'Logic Forest'), theme: 'forest', w: 34, h: 24, seed: 21, treeDensity: 0.2,
-      start: { x: 2, y: 12 },
-      paths: [
-        { x1: 0, y1: 12, x2: 33, y2: 12 },
-        { x1: 8, y1: 8, x2: 8, y2: 12 }, { x1: 13, y1: 12, x2: 13, y2: 15 }, { x1: 19, y1: 9, x2: 19, y2: 12 }, { x1: 24, y1: 12, x2: 24, y2: 15 },
-        { x1: 4, y1: 11, x2: 4, y2: 12 }
+      id: 'floresta', name: T('Floresta Lógica', 'Logic Forest'), theme: 'forest', w: 46, h: 34, seed: 21, forest: 0.8,
+      start: { x: 2, y: 17 },
+      ponds: [{ x: 22, y: 6, rx: 4, ry: 2 }, { x: 14, y: 28, rx: 4, ry: 3 }],
+      plazas: [{ x: 20, y: 15, w: 5, h: 4 }],
+      trails: [
+        [[0, 17], [8, 17], [8, 13], [14, 13], [14, 17], [20, 17]],
+        [[24, 16], [30, 16], [30, 20], [36, 20], [36, 17], [45, 17]],
+        [[8, 13], [8, 8], [12, 8]],
+        [[22, 15], [22, 11], [28, 11]],
+        [[22, 19], [22, 24], [27, 24]],
+        [[14, 17], [14, 23], [10, 23]]
       ],
       exits: [
-        { side: 'W', y1: 11, y2: 13, to: 'vila', spawn: { x: 31, y: 12 } },
-        { side: 'E', y1: 11, y2: 13, to: null }
+        { side: 'W', y1: 16, y2: 18, to: 'vila', spawn: { x: 43, y: 17 } },
+        { side: 'E', y1: 16, y2: 18, to: null }
       ],
-      houses: [{ x: 2, y: 5, style: 'red' }, { x: 28, y: 16, style: 'blue' }],
-      fences: [{ x: 5, y: 16, len: 4, dir: 'h' }],
+      houses: [{ x: 3, y: 4, style: 'cabin' }, { x: 38, y: 22, style: 'hut' }, { x: 33, y: 5, style: 'dome' }],
+      fences: [{ x: 4, y: 21, len: 4, dir: 'h' }],
       order: ['floresta.c1', 'floresta.c2', 'floresta.c3', 'floresta.c4'],
       objects: [
-        { type: 'npc', id: 'lia', x: 4, y: 10, name: 'Lia', color: 0x10b981 },
-        { type: 'stone', id: 'floresta.c1', x: 8, y: 8 }, { type: 'stone', id: 'floresta.c2', x: 13, y: 15 },
-        { type: 'stone', id: 'floresta.c3', x: 19, y: 9 }, { type: 'stone', id: 'floresta.c4', x: 24, y: 15 },
-        { type: 'shop', x: 10, y: 10 }, { type: 'bench', x: 7, y: 14 },
-        { type: 'node', kind: 'tree', x: 5, y: 5 }, { type: 'node', kind: 'tree', x: 11, y: 6 }, { type: 'node', kind: 'tree', x: 16, y: 5 },
-        { type: 'node', kind: 'tree', x: 22, y: 6 }, { type: 'node', kind: 'tree', x: 6, y: 19 }, { type: 'node', kind: 'tree', x: 12, y: 20 },
-        { type: 'node', kind: 'tree', x: 18, y: 19 }, { type: 'node', kind: 'tree', x: 27, y: 18 },
-        { type: 'node', kind: 'rock', x: 15, y: 8 }, { type: 'node', kind: 'rock', x: 27, y: 7 }, { type: 'node', kind: 'rock', x: 9, y: 17 },
-        { type: 'node', kind: 'rock', x: 21, y: 18 }, { type: 'node', kind: 'rock', x: 29, y: 15 }
+        { type: 'npc', id: 'lia', x: 4, y: 15, name: 'Lia' },
+        { type: 'stone', id: 'floresta.c1', x: 13, y: 8 }, { type: 'stone', id: 'floresta.c2', x: 29, y: 12 },
+        { type: 'stone', id: 'floresta.c3', x: 28, y: 25 }, { type: 'stone', id: 'floresta.c4', x: 9, y: 24 },
+        { type: 'shop', x: 17, y: 15 }, { type: 'bench', x: 11, y: 15 },
+        N('tree', 6, 11), N('tree', 17, 11), N('tree', 26, 7), N('tree', 33, 12), N('tree', 7, 28), N('tree', 20, 26), N('tree', 31, 27), N('tree', 40, 14),
+        N('rock', 10, 11), N('rock', 25, 13), N('rock', 18, 22), N('rock', 33, 23), N('rock', 41, 26), N('rock', 5, 24)
       ]
     }
   };
 
-  /* ---------- Falas dos NPCs ---------- */
+  /* ---------- História e falas ---------- */
+  var W = function (who, pt, en, mood) { var o = T(pt, en); o.who = who; if (mood) o.mood = mood; return o; };
   var DIALOG = {
+    intro: [
+      W('narr', 'Codélia era um mundo escrito em código. Rios, árvores, até as pessoas: tudo existia porque o Código Raiz mandava existir.', 'Codelia was a world written in code. Rivers, trees, even people: everything existed because the Root Code said so.'),
+      W('narr', 'Até que surgiu o Null, o Vazio, e apagou linhas inteiras do Código Raiz. As vilas ficaram cobertas de musgo, esquecidas.', 'Then came Null, the Void, and erased whole lines of the Root Code. Villages were swallowed by moss and forgotten.'),
+      W('ada', 'Você acordou! Eu sou Ada, guardiã da Vila Byte. Encontrei você desacordado perto do Cristal Raiz. Ele está fraco, mas reagiu à sua presença.', 'You are awake! I am Ada, guardian of Byte Village. I found you unconscious near the Root Crystal. It is faint, but it reacted to you.', 'smile'),
+      W('hero', 'Onde estou? O que aconteceu com este lugar?', 'Where am I? What happened to this place?', 'worry'),
+      W('ada', 'O Null levou nosso Código. Mas as Pedras do Saber guardam cópias: cada uma que você despertar devolve um pedaço do mundo. Só que elas obedecem a quem pensa como um programador.', 'Null took our Code. But the Stones of Knowledge keep copies: every one you awaken gives a piece of the world back. They only obey those who think like a programmer.'),
+      W('ada', 'Por isso começamos pela lógica, sem código nenhum. Depois vem o Python. Use o joystick para andar e o botão de ação para falar e resolver. Vá até a primeira Pedra!', 'So we start with logic, no code at all. Python comes after. Use the joystick to walk and the action button to talk and solve. Go to the first Stone!', 'smile')
+    ],
     ada_intro: [
-      T('Olá, viajante! Eu sou Ada, guardiã da Vila Byte. Este mundo é movido por código, e só quem entende de programação consegue despertar as Pedras do Saber.',
-        'Hello, traveler! I am Ada, guardian of Byte Village. This world runs on code, and only those who understand programming can awaken the Stones of Knowledge.'),
-      T('Use o joystick para andar e o botão de ação para falar, coletar e resolver. Cada Pedra ensina um conceito de Python antes de propor o desafio.',
-        'Use the joystick to walk and the action button to talk, gather and solve. Each Stone teaches a Python concept before posing the challenge.'),
-      T('Resolva as pedras da vila na ordem, colete madeira e pedra nas árvores e rochas e construa a ponte sobre o rio, a leste. Comece pela primeira pedra!',
-        'Solve the village stones in order, gather wood and stone from trees and rocks, and build the bridge over the river to the east. Start with the first stone!')
+      W('ada', 'Ainda aqui? Perfeito. Cada Pedra ensina uma ideia antes do desafio. Resolva as da vila na ordem: primeiro a lógica, depois o Python.', 'Still here? Perfect. Each Stone teaches an idea before the challenge. Solve the village ones in order: logic first, then Python.'),
+      W('ada', 'Colete madeira e pedra nas árvores e rochas. Com o suficiente, você constrói a ponte sobre o rio e chega à Floresta Lógica.', 'Gather wood and stone from trees and rocks. With enough, you can build the bridge over the river and reach the Logic Forest.', 'smile')
     ],
     lia_intro: [
-      T('Bem-vindo à Floresta Lógica! Eu sou Lia. Aqui o código aprende a decidir: se acontece isso, faça aquilo.',
-        'Welcome to the Logic Forest! I am Lia. Here code learns to decide: if this happens, do that.'),
-      T('As pedras daqui ensinam comparações, if, elif e condições combinadas. Os desafios agora são funções, com testes escondidos. Boa sorte!',
-        'The stones here teach comparisons, if, elif and combined conditions. The challenges are now functions with hidden tests. Good luck!')
+      W('lia', 'Alto! Ah, é você. Eu sou Lia, a guardiã da Floresta Lógica. A névoa do Null deixou as árvores indecisas: elas não sabem mais o que fazer em cada situação.', 'Halt! Oh, it is you. I am Lia, guardian of the Logic Forest. Null’s fog left the trees indecisive: they no longer know what to do in each situation.'),
+      W('lia', 'Para curá-las, você precisa ensinar decisões: comparações, if, elif e condições combinadas. Os desafios aqui são funções, com testes escondidos. Boa sorte!', 'To heal them you must teach decisions: comparisons, if, elif and combined conditions. The challenges here are functions with hidden tests. Good luck!', 'smile')
     ],
-    sign_forest_end: T('Além daqui fica a Montanha dos Laços. O caminho ainda está em obras.', 'Beyond here lies Loop Mountain. The path is still under construction.')
+    bit_hello: [
+      W('bit', 'Bip! Eu sou Bit, o mascote-mercador. Moedas viram estilo e vantagens. Cuidado com o Null: ele não paga em dinheiro, só em silêncio.', 'Beep! I am Bit, the merchant mascot. Coins turn into style and perks. Beware of Null: he pays in silence, not in coins.', 'smile')
+    ],
+    sign_forest_end: T('Além daqui fica a Montanha dos Laços. O caminho ainda está em obras.', 'Beyond here lies Loop Mountain. The path is still under construction.'),
+    end_vila_logic: [
+      W('ada', 'Você terminou a parte de lógica! Algoritmos, sequências, variáveis, decisões e laços: tudo isso existe em qualquer linguagem. Agora vamos escrever em Python, a língua que o computador entende.', 'You finished the logic part! Algorithms, sequences, variables, decisions and loops: all of this exists in every language. Now let us write it in Python, the language the computer understands.', 'smile')
+    ],
+    end_forest: [
+      W('lia', 'As árvores voltaram a decidir! Olhe, a névoa está recuando para o leste.', 'The trees are deciding again! Look, the fog is retreating to the east.', 'smile'),
+      W('nul', 'Interessante... alguém está reescrevendo o que eu apaguei. Continue, aprendiz. Vou esperar nas montanhas, onde tudo se repete sem fim.', 'Interesting... someone is rewriting what I erased. Keep going, apprentice. I will wait in the mountains, where everything repeats without end.', 'cold'),
+      W('lia', 'Era o Null. Ele está de olho em você. Treine bem: a Montanha dos Laços vem a seguir.', 'That was Null. He is watching you. Train well: Loop Mountain is next.', 'worry')
+    ]
   };
 
-  var api = { ITEMS: ITEMS, GEAR: GEAR, RECIPES: RECIPES, SHOP: SHOP, TITLES: TITLES, CH: CH, REGIONS: REGIONS, DIALOG: DIALOG };
+  /* Comentário do mentor depois de despertar cada pedra pela primeira vez. */
+  var AFTER = {
+    'vila.l1': W('ada', 'Um pedaço do muro da vila reapareceu! Algoritmo é isso: passos claros, na ordem certa. O Null adora bagunçar a ordem.', 'A piece of the village wall came back! That is an algorithm: clear steps in the right order. Null loves scrambling the order.', 'smile'),
+    'vila.l2': W('ada', 'Simular o programa na cabeça é uma superpotência. Programadores fazem isso o tempo todo.', 'Simulating the program in your head is a superpower. Programmers do it all the time.'),
+    'vila.l3': W('ada', 'Uma fonte voltou a jorrar! Variáveis são a memória do mundo: sem elas nada lembra de nada.', 'A fountain flows again! Variables are the memory of the world: without them nothing remembers anything.', 'smile'),
+    'vila.l4': W('ada', 'O Cristal Raiz brilhou mais forte. Decidir é o que torna um programa inteligente.', 'The Root Crystal shone brighter. Deciding is what makes a program smart.'),
+    'vila.l5': W('ada', 'Os sinos da vila tocaram sozinhos! Laços poupam trabalho: escreva uma vez, repita mil.', 'The village bells rang by themselves! Loops save work: write once, repeat a thousand times.', 'smile'),
+    'vila.c1': W('ada', 'Seu primeiro "Hello, world!" Todo programador do mundo começou assim.', 'Your first "Hello, world!" Every programmer in the world started this way.', 'smile'),
+    'vila.c2': W('ada', 'Agora o computador lembra do que você guardou. Isso é uma variável de verdade.', 'Now the computer remembers what you stored. That is a real variable.'),
+    'vila.c3': W('ada', 'Matemática no código! O Python calcula mais rápido que qualquer um de nós.', 'Math in code! Python calculates faster than any of us.'),
+    'vila.c4': W('ada', 'Você montou uma frase com valores dentro dela. Assim os jogos escrevem "Olá, nome!".', 'You built a sentence with values inside. That is how games write "Hello, name!".', 'smile'),
+    'vila.c5': W('ada', 'Sua primeira função! Você ensinou o computador uma habilidade nova. A ponte está quase ao seu alcance.', 'Your first function! You taught the computer a new skill. The bridge is almost within reach.', 'smile'),
+    'floresta.c1': W('lia', 'Verdadeiro ou falso: toda decisão começa com uma pergunta assim.', 'True or false: every decision starts with a question like that.'),
+    'floresta.c2': W('lia', 'Duas portas, uma escolha. O if e o else dividem o caminho.', 'Two doors, one choice. if and else split the road.', 'smile'),
+    'floresta.c3': W('lia', 'Vários caminhos e você escolheu o certo. As árvores já estão menos confusas.', 'Many paths and you picked the right one. The trees are less confused already.', 'smile'),
+    'floresta.c4': W('lia', 'E, ou, não: você domina a lógica das decisões!', 'And, or, not: you master the logic of decisions!', 'smile')
+  };
+
+  var NAMES = { ada: T('Ada', 'Ada'), lia: T('Lia', 'Lia'), bit: T('Bit', 'Bit'), hero: T('Você', 'You'), nul: T('Null', 'Null'), narr: T('', '') };
+  var api = { AFTER: AFTER, NAMES: NAMES, ITEMS: ITEMS, GEAR: GEAR, RECIPES: RECIPES, SHOP: SHOP, TITLES: TITLES, CH: CH, REGIONS: REGIONS, DIALOG: DIALOG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Content = api;
 })(typeof window !== 'undefined' ? window : this);

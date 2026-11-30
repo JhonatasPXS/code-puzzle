@@ -49,6 +49,8 @@
   document.getElementById('overlay').addEventListener('pointerdown', function (e) { if (e.target.id === 'overlay') UI.close(); });
   document.documentElement.lang = I18n.lang === 'pt' ? 'pt-BR' : 'en';
 
+  window.addEventListener('pagehide', function () { G.saveNow(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') G.saveNow(); });
   Mobile.init();
   window.game = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', backgroundColor: '#0b1220',

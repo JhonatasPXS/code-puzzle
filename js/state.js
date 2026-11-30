@@ -87,6 +87,22 @@
     return { ok: ok, rows: rows };
   }
 
-  var api = { LEVEL_XP: LEVEL_XP, levelFor: levelFor, levelProgress: levelProgress, newState: newState, load: load, save: save, wipe: wipe, bonus: bonus, canPay: canPay, pay: pay, give: give, complete: complete, gateStatus: gateStatus };
+  function hasProgress(s) { return !!(s.xp > 0 || Object.keys(s.done).length || Object.keys(s.seen).some(function (k) { return k.indexOf('region_') !== 0; })); }
+  function b64(str) { return typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(str))) : Buffer.from(str, 'utf8').toString('base64'); }
+  function unb64(str) { return typeof atob === 'function' ? decodeURIComponent(escape(atob(str))) : Buffer.from(str, 'base64').toString('utf8'); }
+  /* Código de backup: cole em outro aparelho para continuar. */
+  function exportCode(s) { return 'CQ1.' + b64(JSON.stringify(s)); }
+  function importCode(code) {
+    try {
+      code = String(code || '').trim();
+      if (code.indexOf('CQ1.') !== 0) return null;
+      var o = JSON.parse(unb64(code.slice(4))), base = newState();
+      if (!o || typeof o !== 'object' || typeof o.xp !== 'number' || !o.inv || !o.done) return null;
+      Object.keys(base).forEach(function (k) { if (o[k] === undefined) o[k] = base[k]; });
+      return o;
+    } catch (e) { return null; }
+  }
+
+  var api = { hasProgress: hasProgress, exportCode: exportCode, importCode: importCode, LEVEL_XP: LEVEL_XP, levelFor: levelFor, levelProgress: levelProgress, newState: newState, load: load, save: save, wipe: wipe, bonus: bonus, canPay: canPay, pay: pay, give: give, complete: complete, gateStatus: gateStatus };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.State = api;
 })(typeof window !== 'undefined' ? window : this);

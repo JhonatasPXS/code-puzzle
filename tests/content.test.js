@@ -61,6 +61,18 @@ print(json.dumps({"stdout": buf.getvalue().rstrip("\\n"), "error": err, "results
 const reg = Content.REGIONS;
 Object.keys(Content.CH).forEach((id) => {
   const ch = Content.CH[id];
+  if (ch.kind === 'quiz') {
+    const texts = [ch.title].concat(ch.lesson);
+    ch.steps.forEach((st) => {
+      texts.push(st.q, st.why);
+      if (st.t === 'choice') { st.opts.forEach((o) => texts.push(o)); ok(st.ans >= 0 && st.ans < st.opts.length && st.opts.length >= 2, id + ': alternativa correta válida'); }
+      else { st.items.forEach((o) => texts.push(o)); ok(st.items.length >= 3, id + ': ordenação com 3+ passos'); }
+    });
+    ok(texts.every((t) => t && t.pt && t.en), id + ': quiz com textos pt/en completos');
+    ok(Content.AFTER[id] && Content.AFTER[id].pt && Content.AFTER[id].en, id + ': tem fala de história');
+    return;
+  }
+  ok(Content.AFTER[id] && Content.AFTER[id].pt && Content.AFTER[id].en, id + ': tem fala de história');
   const texts = [ch.title, ch.task, ch.starter].concat(ch.lesson, ch.hints);
   (ch.check.require || []).concat(ch.check.forbid || []).forEach((r) => texts.push(r.msg));
   ok(texts.every((t) => t && t.pt && t.en), id + ': textos pt/en completos');
@@ -99,9 +111,9 @@ Object.keys(reg).forEach((rid) => {
       });
     }
     const reach = (o) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => vis[(o.x + dx) + ',' + (o.y + dy)]) || vis[o.x + ',' + o.y];
-    const west = R.river ? R.river.x : 99;
+    const west = (o) => (M.riverX ? M.riverX[o.y] : 999);
     R.objects.filter((o) => o.type !== 'bridge').forEach((o) => {
-      const needsBridge = o.x >= west;
+      const needsBridge = o.x >= west(o);
       if (needsBridge && !built) return;
       ok(reach(o), rid + (built ? ' (ponte)' : '') + ': alcançável ' + o.type + (o.id ? ' ' + o.id : '') + ' @' + o.x + ',' + o.y);
     });
@@ -117,6 +129,7 @@ Object.keys(reg).forEach((rid) => {
 {
   const s = State.newState();
   ok(State.levelFor(0) === 1 && State.levelFor(40) === 2 && State.levelFor(99) === 2 && State.levelFor(100) === 3, 'níveis por XP');
+  ok(State.importCode(State.exportCode(State.newState())) !== null && State.importCode('lixo') === null, 'backup: exportar/importar');
   const r = State.complete(s, 'vila.c1', Content.CH['vila.c1'].reward);
   ok(r && r.xp === 30 && s.inv.coins === 20 && s.inv.crystal === 1, 'recompensa aplicada');
   ok(State.complete(s, 'vila.c1', Content.CH['vila.c1'].reward) === null, 'recompensa não repete');
@@ -126,13 +139,13 @@ Object.keys(reg).forEach((rid) => {
   ok(r2.levelUp === 2, 'subir de nível é informado');
   const g = Content.REGIONS.vila.gate;
   ok(!State.gateStatus(s, g).ok, 'ponte bloqueada sem recursos');
-  s.xp = 100; s.inv.wood = 8; s.inv.stone = 6; s.inv.crystal = 3;
-  ok(State.gateStatus(s, g).ok, 'ponte liberada com nível 3 + materiais');
+  s.xp = 180; s.inv.wood = 8; s.inv.stone = 6; s.inv.crystal = 3;
+  ok(State.gateStatus(s, g).ok, 'ponte liberada com nível 4 + materiais');
   ok(State.pay(s, g.cost) && s.inv.wood === 0 && s.inv.crystal === 0, 'custo da ponte é consumido');
   ok(!State.pay(s, { wood: 1 }) && s.inv.wood === 0, 'não paga sem ter recursos');
   const store = { d: {}, getItem(k) { return this.d[k] || null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } };
   State.save(store, s);
-  ok(State.load(store).xp === 100, 'salvar e carregar');
+  ok(State.load(store).xp === 180, 'salvar e carregar');
   store.d['cpq.save.v1'] = '{"xp":5}';
   ok(State.load(store).inv.coins === 0 && State.load(store).xp === 5, 'carregar save antigo completa campos faltantes');
   store.d['cpq.save.v1'] = 'lixo';
@@ -145,7 +158,7 @@ Object.keys(reg).forEach((rid) => {
   const trees = R.objects.filter((o) => o.type === 'node' && o.kind === 'tree').length * 2;
   const rocks = R.objects.filter((o) => o.type === 'node' && o.kind === 'rock').length * 2;
   ok(trees >= R.gate.cost.wood + 5 && rocks >= R.gate.cost.stone + 3, 'madeira/pedra no mapa cobrem ponte + botas (' + trees + '/' + rocks + ')');
-  const crystals = R.order.length;
+  const crystals = R.order.filter((id) => Content.CH[id].reward.crystal).length;
   ok(crystals >= R.gate.cost.crystal, 'cristais das pedras cobrem a ponte');
 }
 

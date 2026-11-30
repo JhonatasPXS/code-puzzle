@@ -15,7 +15,7 @@
       bridgeTitle: 'Construir a ponte', bridgeText: 'Reúna os recursos para atravessar o rio.', build: 'Construir', built: 'Ponte construída! O caminho está aberto.',
       req: 'Requisitos', reqLevel: 'Nível',
       adaTip: 'Seu próximo objetivo: a pedra {n} desta região. Se travar, use as dicas no desafio.',
-      adaAll: 'Você despertou todas as pedras! Junte madeira, pedra e cristais e construa a ponte, a leste.',
+      adaAll: 'Você despertou todas as pedras da vila! Junte madeira, pedra e cristais e construa a ponte, a leste do rio.',
       liaTip: 'Próximo objetivo: a pedra {n} da floresta. Lembre: a indentação importa!',
       liaAll: 'Todas as pedras da floresta despertaram. A Montanha dos Laços espera por você em breve!',
       lesson: 'Aula', task: 'Desafio', run: 'Executar', hint: 'Dica', hintsLeft: 'Sem mais dicas', reread: 'Rever aula', start: 'Resolver desafio',
@@ -24,7 +24,7 @@
       errorLine: 'Erro: {e}', gotExpected: 'Saída: {got}\nEsperado: {expect}', caseFail: '{call} deu {got}, esperado {expect}', caseErr: '{call} falhou: {e}',
       timeout: 'O código demorou demais (laço infinito?).', pyFail: 'Não foi possível carregar o Python. Verifique a internet e tente de novo.',
       reward: 'Recompensa', levelUp: 'Subiu para o nível {n}!',
-      language: 'Idioma', fullscreen: 'Tela cheia', install: 'Instalar app', installIos: 'No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".', credits: 'Arte: Kenney (CC0) · kenney.nl', save: 'Salvar', reset: 'Apagar progresso', resetAsk: 'Apagar todo o progresso? Isso não pode ser desfeito.', confirm: 'Confirmar',
+      continue_: '', resume: 'Continuar', newGame: 'Novo jogo', question: 'Pergunta', check: 'Conferir', correct: 'Certo!', tryAgain: 'Não foi dessa vez. Tente outra opção.', orderHint: 'Toque nos passos abaixo na ordem certa.', saved: 'Progresso salvo', exportTitle: 'Backup do progresso', exportBtn: 'Copiar código de backup', importBtn: 'Restaurar de um código', importOk: 'Progresso restaurado!', importBad: 'Código inválido.', copied: 'Código copiado!', pasteHere: 'Cole o código aqui', map: 'Mapa', logicPart: 'Lógica', pyPart: 'Python', crystalMsg: 'O Cristal Raiz pulsa. Pedras despertadas: {n}/{m}.', youAreHere: 'Você', legStone: 'Pedra', legDone: 'Feita', language: 'Idioma', fullscreen: 'Tela cheia', install: 'Instalar app', installIos: 'No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".', credits: 'Arte: Kenney e Pixel-boy (CC0)', save: 'Salvar', reset: 'Apagar progresso', resetAsk: 'Apagar todo o progresso? Isso não pode ser desfeito.', confirm: 'Confirmar',
       controls: 'Joystick: andar. Botão de ação: interagir.', placeholder: 'Escreva seu código Python aqui'
     },
     en: {
@@ -50,7 +50,7 @@
       errorLine: 'Error: {e}', gotExpected: 'Output: {got}\nExpected: {expect}', caseFail: '{call} gave {got}, expected {expect}', caseErr: '{call} failed: {e}',
       timeout: 'The code took too long (infinite loop?).', pyFail: 'Could not load Python. Check your connection and try again.',
       reward: 'Reward', levelUp: 'Reached level {n}!',
-      language: 'Language', fullscreen: 'Fullscreen', install: 'Install app', installIos: 'On iPhone: tap Share, then "Add to Home Screen".', credits: 'Art: Kenney (CC0) · kenney.nl', save: 'Save', reset: 'Erase progress', resetAsk: 'Erase all progress? This cannot be undone.', confirm: 'Confirm',
+      continue_: '', resume: 'Continue', newGame: 'New game', question: 'Question', check: 'Check', correct: 'Correct!', tryAgain: 'Not this time. Try another option.', orderHint: 'Tap the steps below in the right order.', saved: 'Progress saved', exportTitle: 'Progress backup', exportBtn: 'Copy backup code', importBtn: 'Restore from a code', importOk: 'Progress restored!', importBad: 'Invalid code.', copied: 'Code copied!', pasteHere: 'Paste the code here', map: 'Map', logicPart: 'Logic', pyPart: 'Python', crystalMsg: 'The Root Crystal pulses. Stones awakened: {n}/{m}.', youAreHere: 'You', legStone: 'Stone', legDone: 'Done', language: 'Language', fullscreen: 'Fullscreen', install: 'Install app', installIos: 'On iPhone: tap Share, then "Add to Home Screen".', credits: 'Art: Kenney and Pixel-boy (CC0)', save: 'Save', reset: 'Erase progress', resetAsk: 'Erase all progress? This cannot be undone.', confirm: 'Confirm',
       controls: 'Joystick: move. Action button: interact.', placeholder: 'Write your Python code here'
     }
   };

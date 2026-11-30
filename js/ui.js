@@ -35,12 +35,16 @@
       clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
     },
 
-    open: function (node, onClose) {
-      panel.innerHTML = ''; panel.appendChild(node);
-      overlay.hidden = false; panel.scrollTop = 0; onCloseCb = onClose || null;
+    open: function (node, onClose, foot, who) {
+      panel.innerHTML = '';
+      var body = el('div', { class: 'pbody' }, [node]); panel.appendChild(body);
+      if (foot) panel.appendChild(el('div', { class: 'pfoot' }, [].concat(foot)));
+      overlay.hidden = false; body.scrollTop = 0; onCloseCb = onClose || null;
+      var po = document.getElementById('portrait');
+      if (who && root.Portraits) { po.innerHTML = Portraits.svg(who); po.className = 'show'; } else { po.className = ''; po.innerHTML = ''; }
     },
     close: function () {
-      overlay.hidden = true; panel.innerHTML = '';
+      overlay.hidden = true; panel.innerHTML = ''; document.getElementById('portrait').className = '';
       var cb = onCloseCb; onCloseCb = null;
       if (G) { G.saveNow(); G.refreshHud(); }
       if (cb) cb();
@@ -49,18 +53,102 @@
       return el('div', { class: 'row between' }, [el('h2', { text: title }), el('button', { class: 'x', text: '✕', onclick: UI.close })]);
     },
 
-    /* Diálogo paginado: pages = [{pt,en}], speaker = nome. */
-    dialog: function (speaker, pages, done) {
-      var i = 0, say = el('div', { class: 'say' }), btn = el('button', { class: 'primary' });
-      function show() { say.textContent = pick(pages[i]); btn.textContent = i < pages.length - 1 ? t('next') + ' ▶' : (done ? t('next') + ' ▶' : t('close')); }
+    /* Diálogo paginado com retrato. pages = [{pt,en}] ou [{who,pt,en}]; speaker = nome/ID do retrato. */
+    dialog: function (speaker, pages, done, who) {
+      var i = 0, say = el('div', { class: 'say' }), btn = el('button', { class: 'primary big' }), name = el('div', { class: 'who' });
+      var multi = Array.isArray(pages) ? pages : [pages];
+      function cur() { return multi[i]; }
+      function show() {
+        var pg = cur(), w = pg.who || who || null, nm = pg.who ? pick(C.NAMES[pg.who]) : speaker;
+        name.textContent = nm; say.textContent = pick(pg);
+        var po = document.getElementById('portrait');
+        if (w && root.Portraits) { po.innerHTML = Portraits.svg(w, pg.mood); po.className = 'show'; } else { po.className = ''; po.innerHTML = ''; }
+        btn.textContent = i < multi.length - 1 ? t('next') + ' ▶' : (done ? t('next') + ' ▶' : t('close'));
+      }
       btn.onclick = function () {
-        if (i < pages.length - 1) { i++; show(); return; }
-        var cb = done; onCloseCb = null; overlay.hidden = true; panel.innerHTML = '';
+        if (i < multi.length - 1) { i++; show(); return; }
+        var cb = done; onCloseCb = null; overlay.hidden = true; panel.innerHTML = ''; document.getElementById('portrait').className = '';
         if (G) G.saveNow();
         if (cb) cb();
       };
+      UI.open(el('div', {}, [name, say]), null, btn);
       show();
-      UI.open(el('div', {}, [el('div', { class: 'who', text: speaker }), say, el('div', { class: 'row', style: 'justify-content:flex-end' }, [btn])]));
+    },
+
+    /* Título: continuar ou novo jogo, com resumo do progresso salvo. */
+    title: function (onStart) {
+      var s = G.state, has = State.hasProgress(s), lp = State.levelProgress(s.xp), box = el('div', { class: 'titlebox' });
+      box.appendChild(el('h1', { text: 'Code Quest' }));
+      box.appendChild(el('div', { class: 'muted', text: t('tagline') }));
+      if (has) box.appendChild(el('div', { class: 'card', text: '💾 ' + t('level') + ' ' + lp.lv + ' · ' + pick(C.TITLES[lp.lv - 1]) + ' · ' + pick(C.REGIONS[s.region].name) + ' · ' + Object.keys(s.done).length + ' ✓' }));
+      var go = el('button', { class: 'primary big', text: has ? '▶ ' + t('resume') : '▶ ' + t('newGame'), onclick: function () { UI.close(); onStart(!has); } });
+      var foot = [go];
+      if (has) {
+        var nb = el('button', { text: '🆕 ' + t('newGame') });
+        nb.onclick = function () { nb.textContent = t('resetAsk') + ' ' + t('confirm'); nb.className = 'primary'; nb.onclick = function () { G.resetAll(); }; };
+        foot.unshift(nb);
+      }
+      UI.open(box, null, foot, 'ada');
+    },
+
+    /* Quiz de lógica: passos 'order' (tocar na ordem) e 'choice' (alternativas). */
+    quiz: function (id, onWin) {
+      var ch = C.CH[id], s = G.state, box = el('div'), si = 0, body = el('div'), fb = el('div', { class: 'res' });
+      box.appendChild(UI.header('🧩 ' + pick(ch.title)));
+      box.appendChild(el('details', {}, [el('summary', { text: '📖 ' + t('reread') }), el('div', { class: 'lessonbox' }, ch.lesson.map(function (p) { return el('p', { text: pick(p) }); }))]));
+      box.appendChild(el('div', { class: 'muted', id: 'qprog' }));
+      box.appendChild(body); box.appendChild(fb);
+      var foot = el('div', { class: 'row', style: 'width:100%' });
+      function shuffle(a) { var b = a.slice(), k = 1 + Math.floor(Math.random() * 5); for (var n = b.length - 1; n > 0; n--) { var r = (Math.random() * (n + 1)) | 0, x = b[n]; b[n] = b[r]; b[r] = x; } if (b.every(function (v, i) { return v === a[i]; })) b.push(b.shift()); return b; }
+      function finish() {
+        var first = !s.done[id], rw = State.complete(s, id, ch.reward);
+        body.innerHTML = ''; foot.innerHTML = '';
+        fb.className = 'res ok'; fb.textContent = '✓ ' + t('passed');
+        if (rw) fb.appendChild(el('div', { class: 'reward', style: 'white-space:pre-line', text: t('reward') + ': +' + rw.xp + ' XP  ' + itemTxt('coins', rw.coins) + (rw.crystal ? '  ' + itemTxt('crystal', rw.crystal) : '') + (rw.levelUp ? '\n⭐ ' + t('levelUp', { n: rw.levelUp }) : '') }));
+        G.saveNow(); G.refreshHud();
+        foot.appendChild(el('button', { class: 'primary big', text: t('next') + ' ▶', onclick: function () { UI.close(); if (onWin) onWin(first); } }));
+      }
+      function step() {
+        var st = ch.steps[si]; body.innerHTML = ''; foot.innerHTML = ''; fb.textContent = ''; fb.className = 'res';
+        box.querySelector('#qprog').textContent = t('question') + ' ' + (si + 1) + '/' + ch.steps.length;
+        body.appendChild(el('div', { class: 'card qtxt', text: pick(st.q) }));
+        function next() { si++; if (si >= ch.steps.length) finish(); else step(); }
+        if (st.t === 'choice') {
+          st.opts.forEach(function (o, k) {
+            var b = el('button', { class: 'opt', text: pick(o) });
+            b.onclick = function () {
+              if (k === st.ans) {
+                Array.prototype.forEach.call(body.querySelectorAll('.opt'), function (x) { x.disabled = true; }); b.className = 'opt right'; buzzOk();
+                fb.className = 'res ok'; fb.textContent = '✓ ' + t('correct') + ' ' + pick(st.why);
+                foot.innerHTML = ''; foot.appendChild(el('button', { class: 'primary big', text: t('next') + ' ▶', onclick: next }));
+              } else { b.className = 'opt wrong'; b.disabled = true; fb.className = 'res bad'; fb.textContent = '✗ ' + t('tryAgain'); if (root.buzz) root.buzz(40); }
+            };
+            body.appendChild(b);
+          });
+        } else {
+          var picked = [], pool = shuffle(st.items.map(function (_, k) { return k; }));
+          var ans = el('div', { class: 'ordbox' }), bank = el('div', { class: 'ordbank' });
+          function draw() {
+            ans.innerHTML = ''; bank.innerHTML = '';
+            picked.forEach(function (k, n) { ans.appendChild(el('button', { class: 'opt ordi', text: (n + 1) + '. ' + pick(st.items[k]), onclick: function () { picked.splice(n, 1); draw(); } })); });
+            if (!picked.length) ans.appendChild(el('div', { class: 'muted', text: t('orderHint') }));
+            pool.forEach(function (k) { if (picked.indexOf(k) < 0) bank.appendChild(el('button', { class: 'opt', text: pick(st.items[k]), onclick: function () { picked.push(k); draw(); } })); });
+            foot.innerHTML = '';
+            var ck = el('button', { class: 'primary big', text: '✔ ' + t('check') });
+            ck.disabled = picked.length !== st.items.length;
+            ck.onclick = function () {
+              var okk = picked.every(function (k, n) { return k === n; });
+              if (okk) { fb.className = 'res ok'; fb.textContent = '✓ ' + t('correct') + ' ' + pick(st.why); buzzOk(); foot.innerHTML = ''; foot.appendChild(el('button', { class: 'primary big', text: t('next') + ' ▶', onclick: next })); }
+              else { fb.className = 'res bad'; fb.textContent = '✗ ' + t('tryAgain'); if (root.buzz) root.buzz(40); }
+            };
+            foot.appendChild(el('button', { text: '↺', onclick: function () { picked = []; fb.textContent = ''; draw(); } })); foot.appendChild(ck);
+          }
+          body.appendChild(ans); body.appendChild(bank); draw();
+        }
+      }
+      function buzzOk() { if (root.buzz) root.buzz([15, 30, 15]); }
+      step();
+      UI.open(box, null, foot);
     },
 
     /* Mochila: nível, XP, materiais, equipamentos. */
@@ -146,6 +234,13 @@
         if (!M.standalone()) rowB.appendChild(el('button', { text: '📲 ' + t('install'), onclick: function () { M.install(function (msg) { UI.toast(msg || t('installIos')); }); } }));
         box.appendChild(rowB);
       }
+      var bk = el('div', { class: 'card' }, [el('b', { text: '💾 ' + t('exportTitle') })]);
+      var code = el('textarea', { class: 'code', style: 'min-height:70px;margin-top:6px', placeholder: t('pasteHere'), spellcheck: 'false' });
+      var rowK = el('div', { class: 'row', style: 'margin-top:6px' }, [
+        el('button', { text: '📋 ' + t('exportBtn'), onclick: function () { code.value = State.exportCode(G.state); code.select(); try { navigator.clipboard.writeText(code.value); UI.toast(t('copied')); } catch (e) {} } }),
+        el('button', { text: '⤵ ' + t('importBtn'), onclick: function () { var o = State.importCode(code.value); if (!o) { UI.toast(t('importBad')); return; } G.state = o; G.saveNow(); UI.toast(t('importOk')); setTimeout(function () { location.reload(); }, 600); } })
+      ]);
+      bk.appendChild(code); bk.appendChild(rowK); box.appendChild(bk);
       box.appendChild(el('div', { class: 'card muted', text: t('controls') }));
       box.appendChild(el('div', { class: 'muted', text: t('credits') }));
       var reset = el('button', { text: '🗑 ' + t('reset') });
@@ -175,13 +270,12 @@
       box.appendChild(ta);
 
       var out = el('pre', { class: 'out', text: '' }), res = el('div', { class: 'res' }), hintBox = el('div', { class: 'muted' });
-      var runBtn = el('button', { class: 'primary', text: '▶ ' + t('run') });
+      var runBtn = el('button', { class: 'primary big', text: '▶ ' + t('run') });
       var hintBtn = el('button', { text: '💡 ' + t('hint') });
       hintBtn.onclick = function () {
         if (hintIdx >= ch.hints.length) { hintBox.textContent = t('hintsLeft'); return; }
         hintBox.textContent = '💡 ' + pick(ch.hints[hintIdx]); hintIdx++;
       };
-      box.appendChild(el('div', { class: 'row', style: 'margin-top:8px' }, [runBtn, hintBtn]));
       box.appendChild(hintBox); box.appendChild(out); box.appendChild(res);
 
       PyRunner.setStatus(function (st) { if (st === 'loading') out.textContent = t('loadingPy'); else if (st === 'running') out.textContent = t('running'); });
@@ -219,7 +313,7 @@
         });
       };
       PyRunner.warm();
-      UI.open(box);
+      UI.open(box, null, [hintBtn, runBtn]);
     }
   };
 
