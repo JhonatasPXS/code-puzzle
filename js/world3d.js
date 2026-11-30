@@ -79,7 +79,7 @@
 
   /* ---------- Carregamento ---------- */
   var ASSETS = {}, CLIPS = {};
-  var CHARS = { hero: 'Rogue', ada: 'Mage', lia: 'Rogue_Hooded', bit: 'Barbarian', smith: 'Knight', bug: 'Skeleton_Minion', glitch: 'Skeleton_Rogue', loop: 'Skeleton_Mage', nullptr: 'Skeleton_Warrior' };
+  var CHARS = { hero: 'Rogue', ada: 'Mage', lia: 'Rogue_Hooded', bit: 'Barbarian', smith: 'Knight', bug: 'Skeleton_Minion', glitch: 'Skeleton_Rogue', fork: 'Skeleton_Rogue', loop: 'Skeleton_Mage', nullptr: 'Skeleton_Warrior' };
   function loadAll(onProg) {
     var loader = new THREE.GLTFLoader(); loader.setMeshoptDecoder(THREE.MeshoptDecoder);
     var files = ['env', 'anims'].concat(Object.keys(CHARS).map(function (k) { return CHARS[k]; })).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -188,9 +188,10 @@
   }
   var PAL = {
     meadow: { g1: 0x9ad957, g2: 0x6cbb45, path: 0xe2c48f, sand: 0xeedfa8, low: 0x6b9b6a, blade1: 0x6cb33f, blade2: 0xd4f27a, sky1: 0x3d8fe6, sky2: 0xcbeaff, fog: 0xcfe9ff },
+    fields: { g1: 0xd6c55c, g2: 0xa9c24e, path: 0xe8cf95, sand: 0xf0e2ad, low: 0x7aa070, blade1: 0xc9a83e, blade2: 0xfff09a, sky1: 0x4a9cf0, sky2: 0xffe8c0, fog: 0xfbe2b8 },
     forest: { g1: 0x5fae4a, g2: 0x3f8a3c, path: 0xc9a675, sand: 0xd7c690, low: 0x557d5d, blade1: 0x2f7a2c, blade2: 0x9fd85a, sky1: 0x3a7fd0, sky2: 0xc4e4f0, fog: 0xb9dcd8 },
-    mountain: { g1: 0x9cc46a, g2: 0x7f9e66, path: 0xcdb89a, sand: 0xd9d0b0, low: 0x7a8f8a, blade1: 0x6a9446, blade2: 0xd2e48a, sky1: 0x5c8fd8, sky2: 0xe4eef8, fog: 0xdce8f2 },
-    tower: { g1: 0x8fc66b, g2: 0x6d9f5e, path: 0xd8c3a8, sand: 0xe5d7b4, low: 0x6c8a86, blade1: 0x4e8f43, blade2: 0xbfe07a, sky1: 0x6a74d8, sky2: 0xf0d6ee, fog: 0xe6dcf0 }
+    mountain: { g1: 0x8fa88a, g2: 0x6d8a78, path: 0xbdb5a6, sand: 0xd2ccbc, low: 0x6f7f86, blade1: 0x5f8a50, blade2: 0xc8d8a0, sky1: 0x5f8fe0, sky2: 0xe8f0fa, fog: 0xe4ecf6 },
+    tower: { g1: 0x7fb08e, g2: 0x5a8a80, path: 0xbab2d6, sand: 0xd8d0e8, low: 0x6a6f9a, blade1: 0x4f8a72, blade2: 0xa8e8cc, sky1: 0x4b3fa0, sky2: 0xf6b8d4, fog: 0xdcc4e6 }
   };
 
   /* ---------- Cena ---------- */
@@ -293,6 +294,7 @@
         var wv = wB(vx, vz); if (wv > 0.05) cA.lerp(cS, Math.min(1, wv * 2.2));
       }
       if (h < -0.6) cA.lerp(cL, Math.min(1, (-0.6 - h)));
+      if (R.theme === 'mountain' && h > 1.4) cA.lerp(cB.set(0xf4f7fb), Math.min(1, (h - 1.4) * 0.8));
       cols[i * 3] = cA.r; cols[i * 3 + 1] = cA.g; cols[i * 3 + 2] = cA.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
@@ -309,7 +311,7 @@
     this.grass(M, P, hAt);
 
     /* Árvores (instanciadas) */
-    var treeSets = R.theme === 'forest' ? ['trees_B_large', 'trees_A_large', 'tree_single_B'] : R.theme === 'mountain' ? ['tree_single_B', 'trees_B_medium', 'trees_A_medium'] : ['trees_A_medium', 'tree_single_A', 'trees_A_large'];
+    var treeSets = { forest: ['trees_B_large', 'trees_A_large', 'tree_single_B'], mountain: ['tree_single_B', 'trees_B_medium', 'trees_A_medium'], fields: ['trees_A_medium', 'tree_single_A', 'trees_A_small'], tower: ['trees_B_medium', 'tree_single_B', 'tree_single_A'] }[R.theme] || ['trees_A_medium', 'tree_single_A', 'trees_A_large'];
     var bins = {}; treeSets.forEach(function (n) { bins[n] = []; });
     var treeCell = this.treeCell = {};
     M.trees.forEach(function (tr) {
@@ -349,7 +351,7 @@
     this.flowersMesh(flowers, mush, hAt);
 
     /* Casas e cercas */
-    var HSTY = { cabin: ['building_home_A_blue', 'building_tavern_red', 'building_home_A_yellow'], hut: ['building_home_B_red', 'building_home_B_green'], dome: ['building_windmill_yellow', 'building_tower_A_blue', 'building_church_blue'] };
+    var HSTY = R.houseSet || { cabin: ['building_home_A_blue', 'building_tavern_red', 'building_home_A_yellow'], hut: ['building_home_B_red', 'building_home_B_green'], dome: ['building_windmill_yellow', 'building_tower_A_blue', 'building_church_blue'] };
     M.houses.forEach(function (hh, i) {
       var d = M.HOUSE[hh.style] || M.HOUSE.cabin, list = HSTY[hh.style] || HSTY.cabin, name = list[i % list.length];
       var cx = (hh.x + d.w / 2) * T, cz = (hh.y + d.h - 1) * T;
@@ -406,7 +408,7 @@
     document.getElementById('act').hidden = true;
     this.ready = true;
     G.refreshHud();
-    if (!St.seen['region_' + R.id]) { St.seen['region_' + R.id] = true; UI.toast('📍 ' + pick(R.name)); }
+    if (!St.seen['region_' + R.id]) { St.seen['region_' + R.id] = true; UI.toast('📍 ' + pick(R.name) + (R.nation ? ' · ' + pick(R.nation) : '')); }
     G.saveNow(); this.lastSave = 0;
   };
 
@@ -730,7 +732,7 @@
   };
 
   /* ---------- Inimigos ---------- */
-  var FOE = { bug: { h: 1.35, tint: 0x3aff6a }, glitch: { h: 1.6, tint: 0xff3ad8 }, loop: { h: 1.75, tint: 0xff9a2a }, nullptr: { h: 2.0, tint: 0x8a4dff } };
+  var FOE = { bug: { h: 1.35, tint: 0x3aff6a }, glitch: { h: 1.6, tint: 0xff3ad8 }, fork: { h: 1.7, tint: 0x2ad8c8 }, loop: { h: 1.75, tint: 0xff9a2a }, nullptr: { h: 2.0, tint: 0x8a4dff } };
   World.prototype.spawnEnemies = function () {
     var self = this, M = this.map, R = this.R, st = R.start, cells = [];
     for (var y = 1; y < M.H - 1; y++) for (var x = 1; x < M.W - 1; x++) {

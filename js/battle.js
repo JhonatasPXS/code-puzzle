@@ -6,22 +6,26 @@
   function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function vary(n) { return Math.max(1, Math.round(n * (0.85 + Math.random() * 0.3))); }
 
-  function nextQuestion(maxD) {
-    if (!bag.length) {
-      bag = C.CODEQ.filter(function (q) { return q.d <= maxD; });
-      for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = bag[i]; bag[i] = bag[j]; bag[j] = x; }
-    }
-    return bag.pop();
+  /* Só pergunta o que já foi aprendido (pedras concluídas); prefere os temas da região atual. */
+  var recent = [];
+  function nextQuestion(region) {
+    var done = G.state.done, pool = C.CODEQ.filter(function (q) { return done[q.tp]; });
+    if (!pool.length) return null;
+    var local = pool.filter(function (q) { return region.order.indexOf(q.tp) >= 0; });
+    var src = local.length && Math.random() < 0.65 ? local : pool;
+    var fresh = src.filter(function (q) { return recent.indexOf(q) < 0; }); if (!fresh.length) fresh = src;
+    var q = fresh[Math.floor(Math.random() * fresh.length)];
+    recent.push(q); if (recent.length > Math.min(8, pool.length - 1)) recent.shift();
+    return q;
   }
 
   function start(kind, region, done) {
     var s = G.state, E = C.ENEMIES[kind], st = State.stats(s), lvl = State.levelFor(s.xp);
     var foe = { hp: E.hp, max: E.hp }, busy = false, over = false;
-    var maxD = Math.min(3, (region.qd || 1) + (lvl >= 4 ? 1 : 0));
-    State.hp(s); bag = [];
+    State.hp(s);
 
     var box = el('div', { class: 'battle' });
-    var foeImg = el('img', { class: 'foeimg', src: 'assets/enemies/' + kind + '_0.webp', alt: '' });
+    var IMG = E.img || kind, foeImg = el('img', { class: 'foeimg', src: 'assets/enemies/' + IMG + '_0.webp', alt: '', style: E.hue ? 'filter:hue-rotate(' + E.hue + 'deg)' : '' });
     var foeBar = el('i'), foeTxt = el('span', { class: 'muted' });
     var meBar = el('i'), meTxt = el('span', { class: 'muted' });
     var log = el('div', { class: 'blog' });
@@ -55,7 +59,7 @@
         if (over) return;
         if (Math.random() < 0.1) { say('💨 ' + t('dodge'), 'muted'); busy = false; menu(); return; }
         var n = vary(Math.max(1, E.atk - st.def));
-        foeImg.src = 'assets/enemies/' + kind + '_1.webp'; setTimeout(function () { if (!over) foeImg.src = 'assets/enemies/' + kind + '_0.webp'; }, 600);
+        foeImg.src = 'assets/enemies/' + IMG + '_1.webp'; setTimeout(function () { if (!over) foeImg.src = 'assets/enemies/' + IMG + '_0.webp'; }, 600);
         s.hp -= n; hitFx(box); if (root.buzz) root.buzz([40, 30, 40]);
         say('💥 ' + t('foeHits', { e: pick(E.name), n: n }), 'bad'); bars();
         if (s.hp <= 0) { lose(); return; }
@@ -78,18 +82,20 @@
       }));
     }
     function codeAttack() {
-      var q = nextQuestion(maxD); acts.innerHTML = '';
-      acts.appendChild(el('div', { class: 'qbox' }, [el('div', { class: 'muted', text: '💻 ' + pick(q.q) }), el('pre', { class: 'qcode', text: q.code })]));
+      var q = nextQuestion(region);
+      if (!q) { say('📖 ' + t('noCodeYet'), 'muted'); return; }
+      acts.innerHTML = '';
+      acts.appendChild(el('div', { class: 'qbox' }, [el('div', { class: 'muted', text: '💻 ' + pick(q.q) }), q.code ? el('pre', { class: 'qcode', text: q.code }) : null]));
       var grid = el('div', { class: 'qopts' });
       q.opts.forEach(function (o, i) {
-        grid.appendChild(btn(o, 'opt', function () {
+        grid.appendChild(btn(pick(o), 'opt', function () {
           busy = true;
           var right = i === q.a;
           grid.childNodes[q.a].classList.add('right'); if (!right) grid.childNodes[i].classList.add('wrong');
           setTimeout(function () {
             busy = false;
             if (right) { var n = vary(Math.max(2, Math.round(st.atk * 2.3) - E.def)); if (!dmgFoe(n, '💻 ' + t('codeHit'))) foeTurn(); }
-            else { say('❌ ' + t('codeMiss', { a: q.opts[q.a] }), 'bad'); foeTurn(); }
+            else { say('❌ ' + t('codeMiss', { a: pick(q.opts[q.a]) }), 'bad'); foeTurn(); }
           }, right ? 450 : 1100);
         }));
       });

@@ -1,8 +1,19 @@
 /* Estado global do jogo e HUD (independente do motor gráfico). */
 (function (root) {
   var C = Content, t = I18n.t, pick = I18n.pick;
+  /* Saves antigos: os desafios de Python da vila viraram os dos Campos de Sintaxe. */
+  function migrate(s) {
+    [1, 2, 3, 4, 5].forEach(function (i) {
+      var a = 'vila.c' + i, b = 'campos.c' + i;
+      if (s.done[a]) { s.done[b] = s.done[a]; delete s.done[a]; }
+      if (s.seen[a]) { s.seen[b] = true; delete s.seen[a]; }
+    });
+    if (!C.REGIONS[s.region]) { s.region = 'vila'; s.pos = null; }
+    if (s.done['campos.c1'] && !s.bridge.vila) s.bridge.vila = true;
+    return s;
+  }
   var G = root.G = {
-    state: State.load(localStorage),
+    state: migrate(State.load(localStorage)),
     world: null,
     saveNow: function () {
       if (G.world && G.world.player && G.world.ready) G.state.pos = { x: Math.round(G.world.player.x), y: Math.round(G.world.player.y) };

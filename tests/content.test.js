@@ -12,27 +12,49 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) fail++;
 
 /* Soluções de referência (ficam só aqui, fora do jogo). */
 const SOL = {
-  'vila.c1': 'print("Hello, world!")',
-  'vila.c2': 'coins = 10\nprint(coins)',
-  'vila.c3': 'coins = 10\nprice = 3\nprint(coins - price)',
-  'vila.c4': 'name = "Ada"\nprint(f"Hello, {name}!")',
-  'vila.c5': 'def double(x):\n    return x * 2',
+  'campos.c1': 'print("Hello, world!")',
+  'campos.c2': 'coins = 10\nprint(coins)',
+  'campos.c3': 'coins = 10\nprice = 3\nprint(coins - price)',
+  'campos.c4': 'name = "Ada"\nprint(f"Hello, {name}!")',
+  'campos.c5': 'def double(x):\n    return x * 2',
   'floresta.c1': 'hp = 40\nprint(hp < 50)',
   'floresta.c2': 'def door(key):\n    if key == "gold":\n        return "open"\n    else:\n        return "closed"',
   'floresta.c3': 'def grade(score):\n    if score >= 90:\n        return "A"\n    elif score >= 70:\n        return "B"\n    else:\n        return "C"',
-  'floresta.c4': 'def can_enter(level, has_key):\n    return level >= 3 and has_key'
+  'floresta.c4': 'def can_enter(level, has_key):\n    return level >= 3 and has_key',
+  'floresta.c5': 'def battle_move(hp, has_potion):\n    if hp < 20 and has_potion:\n        return "heal"\n    elif hp < 20:\n        return "flee"\n    return "attack"',
+  'montanha.c1': 'for i in range(1, 6):\n    print(i)',
+  'montanha.c2': 'n = 3\nwhile n > 0:\n    print(n)\n    n -= 1\nprint("Go!")',
+  'montanha.c3': 'def total(n):\n    s = 0\n    for i in range(1, n + 1):\n        s += i\n    return s',
+  'montanha.c4': 'def count_big(nums, limit):\n    c = 0\n    for n in nums:\n        if n > limit:\n            c += 1\n    return c',
+  'montanha.c5': 'def first_negative(nums):\n    for n in nums:\n        if n < 0:\n            return n\n    return None',
+  'torre.c1': 'def ends(items):\n    return [items[0], items[-1]]',
+  'torre.c2': 'def top_sum(scores, k):\n    return sum(sorted(scores, reverse=True)[:k])',
+  'torre.c3': 'def shout(text):\n    return text.strip().upper() + "!"',
+  'torre.c4': 'def price_of(shop, item):\n    return shop.get(item, 0)',
+  'torre.c5': 'def best_player(scores):\n    best = None\n    for n in scores:\n        if best is None or scores[n] > scores[best]:\n            best = n\n    return best'
 };
 // Respostas erradas plausíveis: nenhuma deve passar.
 const WRONG = {
-  'vila.c1': ['print("hello world")', '', 'print("Hello, world")'],
-  'vila.c2': ['print(10)', 'coins = 10', 'coins = 5\nprint(coins)'],
-  'vila.c3': ['print(7)', 'coins = 10\nprice = 3\nprint(coins + price)'],
-  'vila.c4': ['print("Hello, Ada!")', 'name = "Ada"\nprint("Hello, name!")'],
-  'vila.c5': ['def double(x):\n    pass', 'def double(x):\n    return x + 2', 'def double(x):\n    return x * 3'],
+  'campos.c1': ['print("hello world")', '', 'print("Hello, world")'],
+  'campos.c2': ['print(10)', 'coins = 10', 'coins = 5\nprint(coins)'],
+  'campos.c3': ['print(7)', 'coins = 10\nprice = 3\nprint(coins + price)'],
+  'campos.c4': ['print("Hello, Ada!")', 'name = "Ada"\nprint("Hello, name!")'],
+  'campos.c5': ['def double(x):\n    pass', 'def double(x):\n    return x + 2', 'def double(x):\n    return x * 3'],
   'floresta.c1': ['hp = 40\nprint(True)', 'hp = 40\nprint(hp > 50)'],
   'floresta.c2': ['def door(key):\n    return "open"', 'def door(key):\n    return "closed"'],
   'floresta.c3': ['def grade(score):\n    if score >= 70:\n        return "B"\n    elif score >= 90:\n        return "A"\n    else:\n        return "C"'],
-  'floresta.c4': ['def can_enter(level, has_key):\n    return level >= 3 or has_key', 'def can_enter(level, has_key):\n    return has_key']
+  'floresta.c4': ['def can_enter(level, has_key):\n    return level >= 3 or has_key', 'def can_enter(level, has_key):\n    return has_key'],
+  'floresta.c5': ['def battle_move(hp, has_potion):\n    if hp < 20:\n        return "flee"\n    return "attack"', 'def battle_move(hp, has_potion):\n    if hp <= 20 and has_potion:\n        return "heal"\n    elif hp <= 20:\n        return "flee"\n    return "attack"'],
+  'montanha.c1': ['print(1)\nprint(2)\nprint(3)\nprint(4)\nprint(5)', 'for i in range(5):\n    print(i)', 'for i in range(1, 5):\n    print(i)'],
+  'montanha.c2': ['print(3)\nprint(2)\nprint(1)\nprint("Go!")', 'n = 3\nwhile n > 0:\n    print(n)\n    n -= 1\n    print("Go!")'],
+  'montanha.c3': ['def total(n):\n    return n * (n + 1) // 2', 'def total(n):\n    s = 0\n    for i in range(1, n + 1):\n        s += i\n        return s', 'def total(n):\n    s = 0\n    for i in range(n):\n        s += i\n    return s'],
+  'montanha.c4': ['def count_big(nums, limit):\n    c = 0\n    for n in nums:\n        if n >= limit:\n            c += 1\n    return c', 'def count_big(nums, limit):\n    return len(nums)'],
+  'montanha.c5': ['def first_negative(nums):\n    for n in nums:\n        if n < 0:\n            return n\n        return None', 'def first_negative(nums):\n    return min(nums)'],
+  'torre.c1': ['def ends(items):\n    return [items[0], items[1]]', 'def ends(items):\n    return items[0], items[-1]'],
+  'torre.c2': ['def top_sum(scores, k):\n    return sum(sorted(scores)[:k])', 'def top_sum(scores, k):\n    return max(scores) * k'],
+  'torre.c3': ['def shout(text):\n    return text.upper() + "!"', 'def shout(text):\n    return text.strip().upper()'],
+  'torre.c4': ['def price_of(shop, item):\n    return shop[item]', 'def price_of(shop, item):\n    return shop.get(item)'],
+  'torre.c5': ['def best_player(scores):\n    return max(scores.values())', 'def best_player(scores):\n    best = None\n    for n in scores:\n        if best is None or scores[n] < scores[best]:\n            best = n\n    return best']
 };
 
 // Executa como o worker: exec numa dict nova, captura stdout, repr() de cada chamada.
@@ -130,17 +152,17 @@ Object.keys(reg).forEach((rid) => {
   const s = State.newState();
   ok(State.levelFor(0) === 1 && State.levelFor(40) === 2 && State.levelFor(99) === 2 && State.levelFor(100) === 3, 'níveis por XP');
   ok(State.importCode(State.exportCode(State.newState())) !== null && State.importCode('lixo') === null, 'backup: exportar/importar');
-  const r = State.complete(s, 'vila.c1', Content.CH['vila.c1'].reward);
+  const r = State.complete(s, 'campos.c1', Content.CH['campos.c1'].reward);
   ok(r && r.xp === 30 && s.inv.coins === 20 && s.inv.crystal === 1, 'recompensa aplicada');
-  ok(State.complete(s, 'vila.c1', Content.CH['vila.c1'].reward) === null, 'recompensa não repete');
+  ok(State.complete(s, 'campos.c1', Content.CH['campos.c1'].reward) === null, 'recompensa não repete');
   s.gear.hat = 1; s.gear.cape = 1;
-  const r2 = State.complete(s, 'vila.c2', Content.CH['vila.c2'].reward);
+  const r2 = State.complete(s, 'campos.c2', Content.CH['campos.c2'].reward);
   ok(r2.xp === 39 && r2.coins === 22, 'bônus do chapéu (+10% xp) e capa (+10% moedas)');
   ok(r2.levelUp === 2, 'subir de nível é informado');
   const g = Content.REGIONS.vila.gate;
   ok(!State.gateStatus(s, g).ok, 'ponte bloqueada sem recursos');
-  s.xp = 180; s.inv.wood = 8; s.inv.stone = 6; s.inv.crystal = 3;
-  ok(State.gateStatus(s, g).ok, 'ponte liberada com nível 4 + materiais');
+  s.xp = 180; s.inv.wood = 8; s.inv.stone = 6; s.inv.crystal = 2;
+  ok(State.gateStatus(s, g).ok, 'ponte liberada com nível 3 + materiais');
   ok(State.pay(s, g.cost) && s.inv.wood === 0 && s.inv.crystal === 0, 'custo da ponte é consumido');
   ok(!State.pay(s, { wood: 1 }) && s.inv.wood === 0, 'não paga sem ter recursos');
   const store = { d: {}, getItem(k) { return this.d[k] || null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } };

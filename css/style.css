@@ -173,3 +173,8 @@ canvas.bigmap { width: 100%; height: auto; image-rendering: pixelated; border-ra
 #loading .lt { font: 800 2.2rem system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 3px 0 #0008; }
 #loading .lb { width: min(70vw, 360px); height: 10px; border-radius: 6px; background: #ffffff22; overflow: hidden; }
 #loading .lb i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6fe4ff, #ffd45e); transition: width .2s; }
+
+pre.lcode { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #0b1020; border: 1px solid #ffffff1f; color: #cfe8ff;
+  font: 0.86rem/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; }
+.say pre.lcode { max-height: 46vh; }
+.say .pgn { text-align: right; font-size: .75rem; margin-top: 6px; }

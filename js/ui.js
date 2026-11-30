@@ -15,6 +15,12 @@
     (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return n;
   }
+  /* Parágrafo de aula: texto normal ou bloco de código (começa com ```). */
+  function para(p, tag) {
+    var x = I18n.pick(p);
+    if (x.indexOf('```\n') === 0) return el('pre', { class: 'lcode', text: x.slice(4) });
+    return el(tag || 'p', { text: x });
+  }
   function itemTxt(id, n) { return C.ITEMS[id].icon + ' ' + n; }
 
   function buzzUI() { if (root.buzz) root.buzz(15); }
@@ -61,7 +67,8 @@
       function cur() { return multi[i]; }
       function show() {
         var pg = cur(), w = pg.who || who || null, nm = pg.who ? pick(C.NAMES[pg.who]) : speaker;
-        name.textContent = nm; say.textContent = pick(pg);
+        name.textContent = nm; say.innerHTML = ''; say.appendChild(para(pg, 'div'));
+        if (multi.length > 2) say.appendChild(el('div', { class: 'pgn muted', text: (i + 1) + ' / ' + multi.length }));
         var po = document.getElementById('portrait');
         if (w && root.Portraits) { po.innerHTML = Portraits.svg(w, pg.mood); po.className = 'show'; } else { po.className = ''; po.innerHTML = ''; }
         btn.textContent = i < multi.length - 1 ? t('next') + ' ▶' : (done ? t('next') + ' ▶' : t('close'));
@@ -96,7 +103,7 @@
     quiz: function (id, onWin) {
       var ch = C.CH[id], s = G.state, box = el('div'), si = 0, body = el('div'), fb = el('div', { class: 'res' });
       box.appendChild(UI.header('🧩 ' + pick(ch.title)));
-      box.appendChild(el('details', {}, [el('summary', { text: '📖 ' + t('reread') }), el('div', { class: 'lessonbox' }, ch.lesson.map(function (p) { return el('p', { text: pick(p) }); }))]));
+      box.appendChild(el('details', {}, [el('summary', { text: '📖 ' + t('reread') }), el('div', { class: 'lessonbox' }, ch.lesson.map(function (p) { return para(p); }))]));
       box.appendChild(el('div', { class: 'muted', id: 'qprog' }));
       box.appendChild(body); box.appendChild(fb);
       var foot = el('div', { class: 'row', style: 'width:100%' });
@@ -346,7 +353,7 @@
       var ch = C.CH[id], s = G.state, hintIdx = 0;
       var box = el('div');
       box.appendChild(UI.header('🪨 ' + pick(ch.title)));
-      box.appendChild(el('details', {}, [el('summary', { text: '📖 ' + t('reread') }), el('div', { class: 'lessonbox' }, ch.lesson.map(function (p) { return el('p', { text: pick(p) }); }))]));
+      box.appendChild(el('details', {}, [el('summary', { text: '📖 ' + t('reread') }), el('div', { class: 'lessonbox' }, ch.lesson.map(function (p) { return para(p); }))]));
       box.appendChild(el('div', { class: 'card' }, [el('b', { text: t('task') + ': ' }), document.createTextNode(pick(ch.task))]));
 
       var ta = el('textarea', { class: 'code', spellcheck: 'false', autocapitalize: 'none', autocomplete: 'off', autocorrect: 'off', placeholder: t('placeholder') });
