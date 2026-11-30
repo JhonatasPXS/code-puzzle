@@ -396,7 +396,7 @@
       var keys = el('div', { class: 'codekeys' });
       [['⇥', function () { if (ta.selectionStart !== ta.selectionEnd) shiftLines(1); else ins('    '); }], ['⇤', function () { shiftLines(-1); }],
        [':', function () { ins(':'); }], ['( )', function () { ins('()', 1); }], ['" "', function () { ins('""', 1); }], ['[ ]', function () { ins('[]', 1); }],
-       ['=', function () { ins(' = '); }], ['==', function () { ins(' == '); }], ['↵', newline], ['⇆ ' + t('fixIndent'), fixIndent]
+       ['=', function () { ins(' = '); }], ['==', function () { ins(' == '); }], ['>=', function () { ins(' >= '); }], ['<=', function () { ins(' <= '); }], ['↵', newline], ['⇆ ' + t('fixIndent'), fixIndent]
       ].forEach(function (k) {
         var b = el('button', { type: 'button', text: k[0] });
         b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
@@ -438,7 +438,7 @@
             res.className = 'res bad'; res.textContent = '✗ ' + t('failed');
             var ul = el('ul');
             r.fails.forEach(function (f) {
-              var m = f.kind === 'error' ? t('errorLine', { e: f.error }) + (/Indentation|unindent|indent/i.test(f.error) ? '\n💡 ' + t('indentTip') : /SyntaxError/.test(f.error) ? '\n💡 ' + t('syntaxTip') : '')
+              var m = f.kind === 'error' ? t('errorLine', { e: f.error }) + (/Indentation|unindent|indent/i.test(f.error) ? '\n💡 ' + t('indentTip') : /SyntaxError/.test(f.error) ? '\n💡 ' + (/=>|=</.test(ta.value) ? t('opTip') : /\b(if|elif|while)\b[^\n=!<>]*[^=!<>]=[^=]/.test(ta.value) ? t('eqTip') : t('syntaxTip')) : '')
                 : f.kind === 'require' ? pick(f.msg)
                 : f.kind === 'stdout' ? t('gotExpected', { got: f.got || t('noOutput'), expect: f.expect })
                 : f.error ? t('caseErr', { call: f.call, e: f.error }) : t('caseFail', { call: f.call, got: f.got, expect: f.expect });
