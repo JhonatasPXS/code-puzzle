@@ -153,9 +153,13 @@
       '<circle cx="150" cy="190" r="26" fill="#fff6c9" opacity=".9"/>';
   }
 
+  /* Retratos ilustrados (pintados); o narrador continua vetorial. */
+  var ART = { ada: 'ada', lia: 'lia', hero: 'hero', bit: 'bit', nul: 'nul' };
+  ['ada', 'lia', 'hero', 'bit', 'nul'].forEach(function (k) { var i = new Image(); i.src = 'assets/portraits/' + k + '.webp'; });
   var MAP = { ada: ada, lia: lia, hero: hero, bit: bit, nul: nul, narr: narr };
   root.Portraits = {
     svg: function (who, mood) {
+      if (ART[who]) return '<img src="assets/portraits/' + ART[who] + '.webp" alt="" draggable="false">';
       var f = MAP[who]; if (!f) return '';
       return '<svg viewBox="0 0 300 420" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' + f(mood || '') + '</svg>';
     }

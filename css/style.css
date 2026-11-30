@@ -82,7 +82,7 @@ body.fs #btnFs { display: none; }
 button.big { min-height: 50px; font-size: 1.05rem; }
 #portrait { display: none; flex: 1 1 0; min-height: 0; width: min(100%, 640px); position: relative; z-index: 1; pointer-events: none; }
 #portrait.show { display: block; }
-#portrait svg { position: absolute; left: 4px; bottom: -14px; height: 100%; max-height: 52vh; width: auto; max-width: 70%; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); animation: pin .35s ease-out; }
+#portrait svg, #portrait img { position: absolute; left: 4px; bottom: -14px; height: 100%; max-height: 52vh; width: auto; max-width: 70%; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); animation: pin .35s ease-out; }
 @keyframes pin { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 body.hasportrait #panel { }
 .say { font-size: 1.12rem; line-height: 1.5; min-height: 5.2em; }
@@ -97,7 +97,7 @@ body.hasportrait #panel { }
 #saveInd { position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 6; opacity: 0; transition: opacity .4s; pointer-events: none; font-size: 1.1rem; }
 #saveInd.on { opacity: .9; }
 @media (orientation: landscape) and (max-height: 520px) {
-  #portrait svg { max-height: 100%; max-width: 100%; left: 0; bottom: 0; }
+  #portrait svg, #portrait img { max-height: 100%; max-width: 100%; left: 0; bottom: 0; }
   .say { min-height: 3em; }
   .pbody { padding: 10px 12px 6px; }
 }
@@ -107,3 +107,7 @@ body.hasportrait #panel { }
 canvas.bigmap { width: 100%; height: auto; image-rendering: pixelated; border-radius: 10px; border: 2px solid var(--line); margin: 8px 0 4px; }
 .legend { font-size: .85rem; }
 @media (orientation: landscape) and (max-height: 520px) { #minimap { top: calc(54px + env(safe-area-inset-top)); } }
+
+#portrait img { left: 50%; transform: translateX(-50%); max-width: 92%; -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); animation: pinc .4s ease-out; }
+@keyframes pinc { from { opacity: 0; transform: translate(-50%, 18px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (orientation: landscape) and (max-height: 520px) { #portrait img { left: 0; transform: none; animation: pin .35s ease-out; } }
