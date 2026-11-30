@@ -168,8 +168,6 @@ Object.keys(reg).forEach((rid) => {
   ok(a === b, 'i18n: chaves iguais em pt e en');
 }
 
-process.exit(fail ? 1 : 0);
-
 /* Comparação tolerante */
 (function () {
   var Ck = require('../js/check.js');
@@ -182,3 +180,4 @@ process.exit(fail ? 1 : 0);
   var r3 = Ck.evaluate(cf, { results: [{ v: "'Open'" }] }, '');
   console.log((r3.pass ? 'OK  ' : 'FAIL') + ' retorno com maiúscula aceito');
 })();
+process.exit(fail ? 1 : 0);
