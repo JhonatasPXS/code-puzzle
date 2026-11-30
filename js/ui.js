@@ -138,7 +138,7 @@
             var ck = el('button', { class: 'primary big', text: '✔ ' + t('check') });
             ck.disabled = picked.length !== st.items.length;
             ck.onclick = function () {
-              var okk = picked.every(function (k, n) { return k === n; });
+              var okk = picked.every(function (k, n) { return k === n || JSON.stringify(st.items[k]) === JSON.stringify(st.items[n]); });
               if (okk) { fb.className = 'res ok'; fb.textContent = '✓ ' + t('correct') + ' ' + pick(st.why); buzzOk(); foot.innerHTML = ''; foot.appendChild(el('button', { class: 'primary big', text: t('next') + ' ▶', onclick: next })); }
               else { fb.className = 'res bad'; fb.textContent = '✗ ' + t('tryAgain'); if (root.buzz) root.buzz(40); }
             };
