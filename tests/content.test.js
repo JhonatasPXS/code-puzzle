@@ -133,7 +133,7 @@ Object.keys(reg).forEach((rid) => {
   const r = State.complete(s, 'vila.c1', Content.CH['vila.c1'].reward);
   ok(r && r.xp === 30 && s.inv.coins === 20 && s.inv.crystal === 1, 'recompensa aplicada');
   ok(State.complete(s, 'vila.c1', Content.CH['vila.c1'].reward) === null, 'recompensa não repete');
-  s.gear.hat = true; s.gear.cape = true;
+  s.gear.hat = 1; s.gear.cape = 1;
   const r2 = State.complete(s, 'vila.c2', Content.CH['vila.c2'].reward);
   ok(r2.xp === 39 && r2.coins === 22, 'bônus do chapéu (+10% xp) e capa (+10% moedas)');
   ok(r2.levelUp === 2, 'subir de nível é informado');

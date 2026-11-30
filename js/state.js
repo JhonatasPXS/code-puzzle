@@ -18,7 +18,8 @@
     return {
       v: 1, region: 'vila', pos: null, xp: 0,
       inv: { coins: 0, wood: 0, stone: 0, crystal: 0 },
-      gear: { boots: false, pick: false, hat: false, cape: false },
+      gear: { boots: 0, pick: 0, axe: 0, lantern: 0, hat: 0, cape: 0, purse: 0 },
+      items: { focus: 0, clover: 0, compass: 0 }, buff: { focus: 0, clover: 0, compassUntil: 0 },
       done: {}, seen: {}, bridge: {}, code: {}
     };
   }
@@ -34,18 +35,34 @@
           Object.keys(base[k]).forEach(function (kk) { if (s[k] && s[k][kk] === undefined) s[k][kk] = base[k][kk]; });
         }
       });
+      Object.keys(s.gear).forEach(function (k) { if (s.gear[k] === true) s.gear[k] = 1; else if (!s.gear[k]) s.gear[k] = 0; });
       return s;
     } catch (e) { return newState(); }
   }
   function save(storage, s) { try { storage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
   function wipe(storage) { try { storage.removeItem(SAVE_KEY); } catch (e) {} }
 
+  /* Valor do efeito do equipamento no nível atual (0 se não tiver). Usa Content.GEAR quando disponível. */
+  function gv(s, k) {
+    var lv = s.gear[k] === true ? 1 : (+s.gear[k] || 0), G = content().GEAR;
+    if (!lv || !G || !G[k]) return 0;
+    return G[k].tiers[Math.min(lv, G[k].tiers.length) - 1].v;
+  }
+  var CONTENT = null;
+  function content() {
+    if (CONTENT) return CONTENT;
+    if (root && root.Content) return (CONTENT = root.Content);
+    try { CONTENT = require('./content.js'); } catch (e) { CONTENT = {}; }
+    return CONTENT;
+  }
   function bonus(s) {
     return {
-      speed: s.gear.boots ? 1.25 : 1,
-      gather: s.gear.pick ? 2 : 1,
-      xp: s.gear.hat ? 1.1 : 1,
-      coins: s.gear.cape ? 1.1 : 1
+      speed: 1 + gv(s, 'boots') / 100,
+      stone: gv(s, 'pick'), wood: gv(s, 'axe'),
+      regrow: gv(s, 'lantern') || 45,
+      xp: 1 + gv(s, 'hat') / 100,
+      coins: 1 + gv(s, 'cape') / 100,
+      sell: 1 + gv(s, 'purse') / 100
     };
   }
 
@@ -63,12 +80,14 @@
   function complete(s, id, reward) {
     if (s.done[id]) return null;
     var b = bonus(s), before = levelFor(s.xp);
-    var xp = Math.round((reward.xp || 0) * b.xp), coins = Math.round((reward.coins || 0) * b.coins);
+    var focus = s.buff && s.buff.focus > 0;
+    if (focus) s.buff.focus--;
+    var xp = Math.round((reward.xp || 0) * b.xp * (focus ? 2 : 1)), coins = Math.round((reward.coins || 0) * b.coins);
     s.done[id] = true;
     s.xp += xp;
     give(s, 'coins', coins);
     if (reward.crystal) give(s, 'crystal', reward.crystal);
-    return { xp: xp, coins: coins, crystal: reward.crystal || 0, levelUp: levelFor(s.xp) > before ? levelFor(s.xp) : 0 };
+    return { xp: xp, focus: focus, coins: coins, crystal: reward.crystal || 0, levelUp: levelFor(s.xp) > before ? levelFor(s.xp) : 0 };
   }
 
   /* Requisitos de um portão: nível mínimo + materiais. */

@@ -17,6 +17,7 @@
   }
   function itemTxt(id, n) { return C.ITEMS[id].icon + ' ' + n; }
 
+  function buzzUI() { if (root.buzz) root.buzz(15); }
   function costRow(cost, state) {
     var d = el('div', { class: 'cost' });
     Object.keys(cost).forEach(function (k) {
@@ -104,7 +105,7 @@
         var first = !s.done[id], rw = State.complete(s, id, ch.reward);
         body.innerHTML = ''; foot.innerHTML = '';
         fb.className = 'res ok'; fb.textContent = '✓ ' + t('passed');
-        if (rw) fb.appendChild(el('div', { class: 'reward', style: 'white-space:pre-line', text: t('reward') + ': +' + rw.xp + ' XP  ' + itemTxt('coins', rw.coins) + (rw.crystal ? '  ' + itemTxt('crystal', rw.crystal) : '') + (rw.levelUp ? '\n⭐ ' + t('levelUp', { n: rw.levelUp }) : '') }));
+        if (rw) fb.appendChild(el('div', { class: 'reward', style: 'white-space:pre-line', text: t('reward') + ': +' + rw.xp + ' XP' + (rw.focus ? ' ⚡' : '') + '  ' + itemTxt('coins', rw.coins) + (rw.crystal ? '  ' + itemTxt('crystal', rw.crystal) : '') + (rw.levelUp ? '\n⭐ ' + t('levelUp', { n: rw.levelUp }) : '') }));
         G.saveNow(); G.refreshHud();
         foot.appendChild(el('button', { class: 'primary big', text: t('next') + ' ▶', onclick: function () { UI.close(); if (onWin) onWin(first); } }));
       }
@@ -168,34 +169,121 @@
       box.appendChild(el('div', { class: 'muted', style: 'margin-top:8px', text: t('gear') }));
       var any = false;
       Object.keys(C.GEAR).forEach(function (k) {
-        if (!s.gear[k]) return; any = true;
-        box.appendChild(el('div', { class: 'card' }, [el('b', { text: C.GEAR[k].icon + ' ' + pick(C.GEAR[k].name) }), el('div', { class: 'muted', text: pick(C.GEAR[k].desc) })]));
+        var lvg = +s.gear[k] || 0; if (!lvg) return; any = true; var g = C.GEAR[k];
+        box.appendChild(el('div', { class: 'card shopitem' }, [el('div', { class: 'ico', text: g.icon }), el('div', { class: 'info' }, [
+          el('div', { class: 'row between' }, [el('b', { text: pick(g.name) }), el('span', { class: 'pips', text: '★★★'.slice(0, lvg) + '☆☆☆'.slice(0, g.tiers.length - lvg) })]),
+          el('div', { class: 'muted', text: pick(g.desc).replace('{v}', g.tiers[lvg - 1].v) })])]));
       });
       if (!any) box.appendChild(el('div', { class: 'card muted', text: t('none') }));
+      box.appendChild(el('div', { class: 'muted', style: 'margin-top:8px', text: t('tabItems') }));
+      var anyI = false, now = Date.now();
+      var act = [];
+      if (s.buff.focus > 0) act.push('⚡ ' + t('buffFocus'));
+      if (s.buff.clover > 0) act.push('🍀 ' + t('buffClover', { n: s.buff.clover }));
+      if (s.buff.compassUntil > now) act.push('🧭 ' + t('buffCompass', { n: Math.ceil((s.buff.compassUntil - now) / 1000) }));
+      if (act.length) box.appendChild(el('div', { class: 'card buffs', text: t('active') + ': ' + act.join(' · ') }));
+      Object.keys(C.CONSUM).forEach(function (k) {
+        var have = s.items[k] || 0; if (!have) return; anyI = true; var c2 = C.CONSUM[k];
+        var use = el('button', { class: 'primary', text: t('use'), onclick: function () {
+          s.items[k]--; if (k === 'focus') s.buff.focus = 1; if (k === 'clover') s.buff.clover += 5; if (k === 'compass') s.buff.compassUntil = Math.max(Date.now(), s.buff.compassUntil) + 180000;
+          buzzUI(); UI.toast(c2.icon + ' ' + t('used')); G.saveNow(); UI.bag();
+        } });
+        box.appendChild(el('div', { class: 'card shopitem' }, [el('div', { class: 'ico', text: c2.icon }), el('div', { class: 'info' }, [
+          el('div', { class: 'row between' }, [el('b', { text: pick(c2.name) }), el('span', { class: 'muted', text: '×' + have })]),
+          el('div', { class: 'muted', text: pick(c2.desc) })]), use]));
+      });
+      if (!anyI) box.appendChild(el('div', { class: 'card muted', text: t('noItems') }));
       UI.open(box);
     },
 
     /* Loja (moedas) ou oficina (materiais). */
-    market: function (kind) {
-      var s = G.state, box = el('div'), list = kind === 'shop' ? C.SHOP : C.RECIPES;
-      box.appendChild(UI.header(kind === 'shop' ? '🛒 ' + t('shopTitle') : '🔨 ' + t('craftTitle')));
-      box.appendChild(el('div', { class: 'muted', text: kind === 'shop' ? t('bitHello') : t('craftHint') }));
-      list.forEach(function (e) {
-        var g = C.GEAR[e.gear], owned = !!s.gear[e.gear], can = State.canPay(s, e.cost);
-        var btn = el('button', {
-          class: can && !owned ? 'primary' : '', text: owned ? '✓' : (kind === 'shop' ? t('buy') : t('make')), 'data-gear': e.gear,
-          onclick: function () {
-            if (owned || !State.pay(s, e.cost)) { UI.toast(t('needMore')); return; }
-            s.gear[e.gear] = true; G.refreshPlayer(); G.saveNow(); G.refreshHud();
-            UI.toast(kind === 'shop' ? t('boughtOk') : t('craftedOk')); UI.market(kind);
-          }
+    market: function (kind, tab) {
+      var s = G.state, box = el('div'), shop = kind === 'shop', lv = State.levelFor(s.xp);
+      tab = tab || 'gear';
+      box.appendChild(UI.header(shop ? '🛒 ' + t('shopTitle') : '🔨 ' + t('craftTitle')));
+      /* Carteira */
+      var wal = el('div', { class: 'wallet' });
+      ['coins', 'wood', 'stone', 'crystal'].forEach(function (k) { wal.appendChild(el('span', { class: 'chip', text: itemTxt(k, s.inv[k] || 0) })); });
+      box.appendChild(wal);
+      if (shop) {
+        var lines = C.BIT_LINES, ln = lines[Math.floor(Math.random() * lines.length)];
+        box.appendChild(el('div', { class: 'npcline' }, [el('b', { text: 'Bit' }), el('span', { text: pick(ln) })]));
+        var tabs = el('div', { class: 'tabs' });
+        [['gear', '🛡️ ' + t('tabGear')], ['items', '🧪 ' + t('tabItems')], ['sell', '💰 ' + t('tabSell')]].forEach(function (tb) {
+          tabs.appendChild(el('button', { class: tb[0] === tab ? 'on' : '', text: tb[1], onclick: function () { UI.market(kind, tb[0]); } }));
         });
-        if (owned || !can) btn.disabled = owned ? true : false;
-        box.appendChild(el('div', { class: 'card' }, [
-          el('div', { class: 'row between' }, [el('b', { text: g.icon + ' ' + pick(g.name) }), btn]),
-          el('div', { class: 'muted', text: pick(g.desc) }), costRow(e.cost, s)
-        ]));
-      });
+        box.appendChild(tabs);
+      } else box.appendChild(el('div', { class: 'muted', text: t('craftHint') }));
+
+      function pips(n, max) { var str = ''; for (var i = 0; i < max; i++) str += i < n ? '★' : '☆'; return str; }
+      function refresh() { G.refreshPlayer(); G.saveNow(); G.refreshHud(); UI.market(kind, tab); }
+
+      if (tab === 'gear') {
+        Object.keys(C.GEAR).forEach(function (k) {
+          var g = C.GEAR[k]; if (g.at !== (shop ? 'shop' : 'craft')) return;
+          var cur = +s.gear[k] || 0, max = g.tiers.length, nx = g.tiers[cur], locked = nx && nx.lvl && lv < nx.lvl;
+          var nowTxt = cur ? t('gearNow', { e: pick(g.desc).replace('{v}', g.tiers[cur - 1].v) }) : t('gearNone');
+          var nextTxt = nx ? t('gearNext', { e: pick(g.desc).replace('{v}', nx.v) }) : t('gearMax');
+          var can = nx && !locked && State.canPay(s, nx.cost);
+          var btn = el('button', {
+            class: can ? 'primary' : '',
+            text: !nx ? t('max') : locked ? '🔒 ' + t('level') + ' ' + nx.lvl : (cur ? t('upgrade') : (shop ? t('buy') : t('make'))),
+            onclick: function () {
+              if (!nx || locked) return;
+              if (!State.pay(s, nx.cost)) { UI.toast(t('needMore')); return; }
+              s.gear[k] = cur + 1; buzzUI(); UI.toast(g.icon + ' ' + pick(g.name) + ' ' + pips(cur + 1, max)); refresh();
+            }
+          });
+          btn.disabled = !nx || locked;
+          box.appendChild(el('div', { class: 'card shopitem tier' + cur }, [
+            el('div', { class: 'ico', text: g.icon }),
+            el('div', { class: 'info' }, [
+              el('div', { class: 'row between' }, [el('b', { text: pick(g.name) }), el('span', { class: 'pips', text: pips(cur, max) })]),
+              el('div', { class: 'muted', text: nowTxt }),
+              el('div', { class: 'nexteff', text: nextTxt }),
+              nx ? costRow(nx.cost, s) : null
+            ]),
+            btn
+          ]));
+        });
+      }
+      if (tab === 'items') {
+        Object.keys(C.CONSUM).forEach(function (k) {
+          var c2 = C.CONSUM[k], have = s.items[k] || 0, can = State.canPay(s, c2.cost);
+          var buy = el('button', { class: can ? 'primary' : '', text: t('buy'), onclick: function () {
+            if (!State.pay(s, c2.cost)) { UI.toast(t('needMore')); return; }
+            s.items[k] = (s.items[k] || 0) + 1; buzzUI(); UI.toast(c2.icon + ' +1'); refresh();
+          } });
+          buy.disabled = !can;
+          box.appendChild(el('div', { class: 'card shopitem' }, [
+            el('div', { class: 'ico', text: c2.icon }),
+            el('div', { class: 'info' }, [
+              el('div', { class: 'row between' }, [el('b', { text: pick(c2.name) }), el('span', { class: 'muted', text: t('have', { n: have }) })]),
+              el('div', { class: 'muted', text: pick(c2.desc) }), costRow(c2.cost, s)
+            ]),
+            buy
+          ]));
+        });
+        box.appendChild(el('div', { class: 'muted small', text: t('useInBag') }));
+      }
+      if (tab === 'sell') {
+        var mult = State.bonus(s).sell;
+        Object.keys(C.SELL).forEach(function (k) {
+          var have = s.inv[k] || 0, price = Math.max(1, Math.round(C.SELL[k] * mult));
+          function sell(n) { n = Math.min(n, s.inv[k] || 0); if (!n) return; s.inv[k] -= n; State.give(s, 'coins', n * price); buzzUI(); UI.toast('+' + n * price + ' 🪙'); refresh(); }
+          var b1 = el('button', { text: '1', onclick: function () { sell(1); } }), b10 = el('button', { text: '10', onclick: function () { sell(10); } });
+          b1.disabled = b10.disabled = !have;
+          box.appendChild(el('div', { class: 'card shopitem' }, [
+            el('div', { class: 'ico', text: C.ITEMS[k].icon }),
+            el('div', { class: 'info' }, [
+              el('div', { class: 'row between' }, [el('b', { text: pick(C.ITEMS[k].name) }), el('span', { class: 'muted', text: t('have', { n: have }) })]),
+              el('div', { class: 'muted', text: t('sellPrice', { n: price }) }),
+              k === 'crystal' ? el('div', { class: 'warn small', text: t('keepCrystal') }) : null
+            ]),
+            el('div', { class: 'sellbtns' }, [b1, b10])
+          ]));
+        });
+      }
       UI.open(box);
     },
 
@@ -293,7 +381,7 @@
             var first = !s.done[id], rw = State.complete(s, id, ch.reward);
             res.className = 'res ok'; res.textContent = '✓ ' + t('passed');
             if (rw) {
-              var bits = ['+' + rw.xp + ' XP', itemTxt('coins', rw.coins), itemTxt('crystal', rw.crystal)];
+              var bits = ['+' + rw.xp + ' XP' + (rw.focus ? ' ⚡' : ''), itemTxt('coins', rw.coins), itemTxt('crystal', rw.crystal)];
               res.appendChild(el('div', { class: 'reward', text: t('reward') + ': ' + bits.join('  ') + (rw.levelUp ? '\n⭐ ' + t('levelUp', { n: rw.levelUp }) : ''), style: 'white-space:pre-line' }));
             }
             G.saveNow(); G.refreshHud();

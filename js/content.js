@@ -10,20 +10,37 @@
     crystal: { icon: '💎', name: T('Cristal de Código', 'Code Crystal') }
   };
 
+  /* Equipamentos com 3 níveis. v = valor do efeito em cada nível; lvl = nível do jogador exigido. */
   var GEAR = {
-    boots: { icon: '👢', name: T('Botas Velozes', 'Swift Boots'), desc: T('+25% de velocidade', '+25% speed') },
-    pick:  { icon: '⛏️', name: T('Picareta', 'Pickaxe'), desc: T('Coleta o dobro de materiais', 'Gather double materials') },
-    hat:   { icon: '🎩', name: T('Chapéu de Aprendiz', 'Apprentice Hat'), desc: T('+10% de XP', '+10% XP') },
-    cape:  { icon: '🧣', name: T('Capa de Programador', 'Coder Cape'), desc: T('+10% de moedas', '+10% coins') }
+    boots:   { icon: '👢', at: 'craft', name: T('Botas Velozes', 'Swift Boots'), desc: T('+{v}% de velocidade', '+{v}% speed'),
+               tiers: [{ v: 15, cost: { wood: 5, stone: 3 } }, { v: 30, lvl: 3, cost: { wood: 14, stone: 10, crystal: 1 } }, { v: 45, lvl: 5, cost: { wood: 30, stone: 22, crystal: 3 } }] },
+    pick:    { icon: '⛏️', at: 'craft', name: T('Picareta', 'Pickaxe'), desc: T('+{v} pedra por coleta', '+{v} stone per gather'),
+               tiers: [{ v: 1, cost: { wood: 4, stone: 6 } }, { v: 2, lvl: 3, cost: { wood: 10, stone: 16, crystal: 1 } }, { v: 4, lvl: 5, cost: { wood: 22, stone: 34, crystal: 3 } }] },
+    axe:     { icon: '🪓', at: 'craft', name: T('Machado', 'Axe'), desc: T('+{v} madeira por coleta', '+{v} wood per gather'),
+               tiers: [{ v: 1, cost: { wood: 6, stone: 4 } }, { v: 2, lvl: 3, cost: { wood: 16, stone: 10, crystal: 1 } }, { v: 4, lvl: 5, cost: { wood: 34, stone: 22, crystal: 3 } }] },
+    lantern: { icon: '🏮', at: 'craft', name: T('Lanterna Rúnica', 'Rune Lantern'), desc: T('Árvores e rochas voltam em {v}s', 'Trees and rocks regrow in {v}s'),
+               tiers: [{ v: 35, lvl: 2, cost: { wood: 8, stone: 8, crystal: 1 } }, { v: 25, lvl: 4, cost: { wood: 18, stone: 18, crystal: 2 } }, { v: 15, lvl: 6, cost: { wood: 36, stone: 36, crystal: 4 } }] },
+    hat:     { icon: '🎓', at: 'shop', name: T('Chapéu do Sábio', 'Sage Hat'), desc: T('+{v}% de XP', '+{v}% XP'),
+               tiers: [{ v: 10, cost: { coins: 40 } }, { v: 20, lvl: 3, cost: { coins: 120 } }, { v: 30, lvl: 5, cost: { coins: 260, crystal: 1 } }] },
+    cape:    { icon: '🧣', at: 'shop', name: T('Capa do Programador', 'Coder Cape'), desc: T('+{v}% de moedas nos desafios', '+{v}% coins from challenges'),
+               tiers: [{ v: 10, cost: { coins: 60 } }, { v: 20, lvl: 3, cost: { coins: 150 } }, { v: 35, lvl: 5, cost: { coins: 300, crystal: 1 } }] },
+    purse:   { icon: '👛', at: 'shop', name: T('Bolsa do Mercador', 'Merchant Purse'), desc: T('Vende materiais por +{v}%', 'Sell materials for +{v}%'),
+               tiers: [{ v: 25, cost: { coins: 50 } }, { v: 50, lvl: 3, cost: { coins: 130 } }, { v: 100, lvl: 5, cost: { coins: 280 } }] }
   };
-
-  var RECIPES = [
-    { gear: 'boots', cost: { wood: 5, stone: 3 } },
-    { gear: 'pick', cost: { wood: 4, stone: 6 } }
-  ];
-  var SHOP = [
-    { gear: 'hat', cost: { coins: 40 } },
-    { gear: 'cape', cost: { coins: 90 } }
+  /* Consumíveis (empilháveis). */
+  var CONSUM = {
+    focus:   { icon: '⚡', cost: { coins: 35 }, name: T('Poção de Foco', 'Focus Potion'), desc: T('O próximo desafio concluído dá XP em dobro.', 'Your next completed challenge gives double XP.') },
+    clover:  { icon: '🍀', cost: { coins: 25 }, name: T('Trevo da Sorte', 'Lucky Clover'), desc: T('As próximas 5 coletas rendem o dobro.', 'Your next 5 gathers yield double.') },
+    compass: { icon: '🧭', cost: { coins: 15 }, name: T('Bússola Rúnica', 'Rune Compass'), desc: T('Por 3 minutos, uma seta aponta para a próxima pedra.', 'For 3 minutes, an arrow points to the next stone.') }
+  };
+  /* Preço de venda base (moedas por unidade). */
+  var SELL = { wood: 1, stone: 1, crystal: 8 };
+  /* Falas do Bit. */
+  var BIT_LINES = [
+    T('Bip! Ferramenta boa = menos tempo coletando, mais tempo programando.', 'Beep! Good tools = less gathering, more coding.'),
+    T('Dica de mercador: venda o que sobra, mas guarde cristais para a ponte!', 'Merchant tip: sell extras, but keep crystals for the bridge!'),
+    T('A Poção de Foco funciona melhor nos desafios grandes. Bip-bop!', 'Focus Potions shine on big challenges. Beep-boop!'),
+    T('Cada nível de equipamento precisa de um nível seu. Treine nas pedras!', 'Each gear tier needs a player level. Train at the stones!')
   ];
 
   var TITLES = [
@@ -456,6 +473,6 @@
   };
 
   var NAMES = { ada: T('Ada', 'Ada'), lia: T('Lia', 'Lia'), bit: T('Bit', 'Bit'), hero: T('Você', 'You'), nul: T('Null', 'Null'), narr: T('', '') };
-  var api = { AFTER: AFTER, NAMES: NAMES, ITEMS: ITEMS, GEAR: GEAR, RECIPES: RECIPES, SHOP: SHOP, TITLES: TITLES, CH: CH, REGIONS: REGIONS, DIALOG: DIALOG };
+  var api = { AFTER: AFTER, NAMES: NAMES, ITEMS: ITEMS, GEAR: GEAR, CONSUM: CONSUM, SELL: SELL, BIT_LINES: BIT_LINES, TITLES: TITLES, CH: CH, REGIONS: REGIONS, DIALOG: DIALOG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Content = api;
 })(typeof window !== 'undefined' ? window : this);

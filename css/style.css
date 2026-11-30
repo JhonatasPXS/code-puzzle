@@ -111,3 +111,24 @@ canvas.bigmap { width: 100%; height: auto; image-rendering: pixelated; border-ra
 #portrait img { left: 50%; transform: translateX(-50%); max-width: 92%; -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); animation: pinc .4s ease-out; }
 @keyframes pinc { from { opacity: 0; transform: translate(-50%, 18px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (orientation: landscape) and (max-height: 520px) { #portrait img { left: 0; transform: none; animation: pin .35s ease-out; } }
+
+/* Lojas */
+.wallet { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.chip { background: #0b1326; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-weight: 600; font-size: 14px; }
+.npcline { display: flex; gap: 8px; align-items: flex-start; background: linear-gradient(90deg, #1b2a52, #12203f); border: 1px solid #2f4a86; border-radius: 12px; padding: 8px 10px; margin: 6px 0; font-size: 14px; }
+.npcline b { color: #7ff3ff; }
+.tabs { display: flex; gap: 6px; margin: 8px 0 2px; }
+.tabs button { flex: 1; padding: 8px 4px; font-size: 14px; border-radius: 10px; }
+.tabs button.on { background: var(--accent, #38bdf8); color: #06243a; font-weight: 700; }
+.shopitem { display: flex; align-items: center; gap: 10px; }
+.shopitem .ico { flex: 0 0 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 28px; background: radial-gradient(circle at 35% 30%, #2b3f73, #111a33); border: 1px solid #33467a; }
+.shopitem.tier1 .ico { border-color: #4fd18b; box-shadow: 0 0 10px #4fd18b44; }
+.shopitem.tier2 .ico { border-color: #5ab8ff; box-shadow: 0 0 12px #5ab8ff55; }
+.shopitem.tier3 .ico { border-color: #ffc94d; box-shadow: 0 0 14px #ffc94d66; }
+.shopitem .info { flex: 1; min-width: 0; }
+.shopitem > button { flex: 0 0 auto; min-width: 92px; }
+.pips { color: #ffc94d; letter-spacing: 1px; font-size: 14px; }
+.nexteff { color: #9be7ff; font-size: 14px; margin-top: 2px; }
+.sellbtns { display: flex; gap: 6px; } .sellbtns button { min-width: 48px; }
+.small { font-size: 13px; } .warn { color: #ffb020; }
+.buffs { border-color: #ffc94d; color: #ffe08a; }

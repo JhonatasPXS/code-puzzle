@@ -346,6 +346,7 @@
     this.pickSpr = this.add.image(0, 0, 'g_pick').setOrigin(0.5, 1);
     this.avatar = this.add.container(ppx, ppy, [this.cape, this.body, this.boots, this.hat, this.pickSpr]).setScale(PX);
     this.player = this.avatar; this.dir = 'down'; this.stepT = 0;
+    this.arrow = this.add.text(0, 0, '➤', { fontFamily: 'sans-serif', fontSize: '26px', color: '#ffd45e', stroke: OUT, strokeThickness: 5 }).setOrigin(0.5).setDepth(9450).setVisible(false);
     this.setGear();
 
     /* Atmosfera: tom por região, vinheta e vaga-lumes/pólen. */
@@ -510,6 +511,17 @@
     this.body.y = lift; this.hat.y = lift; this.cape.y = lift * 0.6; this.boots.y = lift * 0.4; this.pickSpr.y = lift;
     if (this.dir === 'up') this.avatar.bringToTop(this.cape); else this.avatar.sendToBack(this.cape);
     p.setDepth(p.y);
+    /* Bússola: seta girando ao redor do jogador apontando a próxima pedra disponível. */
+    if (St.buff.compassUntil > Date.now()) {
+      var tgt = null, best = 1e9, self2 = this;
+      this.its.forEach(function (it2) {
+        if (it2.o.type !== 'stone' || St.done[it2.o.id]) return;
+        var i2 = self2.R.order.indexOf(it2.o.id); if (i2 > 0 && !St.done[self2.R.order[i2 - 1]]) return;
+        var dd = Math.hypot(it2.spr.x - p.x, it2.spr.y - p.y); if (dd < best) { best = dd; tgt = it2.spr; }
+      });
+      if (tgt && best > 60) { var ang = Math.atan2(tgt.y - 20 - p.y, tgt.x - p.x); this.arrow.setVisible(true).setPosition(p.x + Math.cos(ang) * 46, p.y - 40 + Math.sin(ang) * 46).setRotation(ang); }
+      else this.arrow.setVisible(false);
+    } else this.arrow.setVisible(false);
     this.shadow.setPosition(p.x, p.y - 2).setScale(PX * (1 - hop * 0.15));
 
     var now = Date.now(), self = this;
@@ -623,8 +635,9 @@
     });
     else if (o.type === 'node') {
       if (it.respawnAt) { UI.toast(t('resting')); return; }
-      var id = o.kind === 'tree' ? 'wood' : 'stone', n2 = 2 * State.bonus(St).gather;
-      State.give(St, id, n2); it.respawnAt = Date.now() + 45000;
+      var bn = State.bonus(St), id = o.kind === 'tree' ? 'wood' : 'stone', n2 = 2 + (id === 'wood' ? bn.wood : bn.stone);
+      if (St.buff.clover > 0) { St.buff.clover--; n2 *= 2; }
+      State.give(St, id, n2); it.respawnAt = Date.now() + bn.regrow * 1000;
       setNodeTex(it, false);
       this.popup(o.x * TILE + 16, (o.y + 1) * TILE, '+' + n2 + ' ' + C.ITEMS[id].icon);
       this.tweens.add({ targets: it.spr, scaleX: it.spr.scaleX * 1.12, scaleY: it.spr.scaleY * 0.9, yoyo: true, duration: 90 });
