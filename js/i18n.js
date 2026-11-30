@@ -1,88 +1,76 @@
-/* Textos da interface em pt-BR e en. Conteúdo das fases fica em levels.js. */
+/* Textos da interface em pt-BR e en. Textos de conteúdo ficam em content.js. */
 (function (root) {
   var STR = {
     pt: {
-      appTitle: 'Code Puzzle',
-      tagline: 'Aprenda programação resolvendo puzzles',
-      track1: 'Trilha 1: Lógica de programação',
-      track2: 'Trilha 2: Python',
-      soon: 'Em breve',
-      pythonSoon: 'Depois da lógica, você vai escrever Python de verdade, direto no navegador.',
-      level: 'Fase',
-      goal: 'Objetivo',
-      lesson: 'Aula',
-      yourProgram: 'Seu programa',
-      emptyProgram: 'Toque nos blocos abaixo para montar o programa.',
-      blocks: 'blocos',
-      run: 'Executar',
-      reset: 'Reiniciar',
-      clear: 'Limpar',
-      next: 'Próxima fase',
-      back: 'Fases',
-      move: 'Andar',
-      left: 'Virar à esquerda',
-      right: 'Virar à direita',
-      repeat: 'Repetir',
-      times: 'vezes',
-      ifWall: 'Se houver parede à frente',
-      then: 'então',
-      otherwise: 'senão',
-      win: 'Você conseguiu!',
-      crash: 'O robô bateu na parede. Revise o caminho.',
-      incomplete: 'O programa terminou antes de chegar ao objetivo.',
-      loop: 'Programa longo demais. Verifique os laços.',
-      tooMany: 'Limite de blocos atingido.',
-      stars: 'Estrelas',
-      allDone: 'Trilha concluída! Em breve: Python.',
-      coins: 'Moedas'
+      title: 'Code Quest', tagline: 'Explore, aprenda Python e evolua',
+      bag: 'Mochila', menu: 'Menu', close: 'Fechar', next: 'Continuar', back: 'Voltar',
+      level: 'Nv', materials: 'Materiais', gear: 'Equipamentos', none: 'Nenhum ainda',
+      talk: 'Falar', gather: 'Coletar', solve: 'Pedra', craft: 'Oficina', shop: 'Loja', read: 'Ler', bridge: 'Ponte',
+      workbench: 'Oficina', shopTitle: 'Loja do Bit', bitHello: 'Bit: Moedas viram estilo e vantagens. Dê uma olhada!',
+      craftTitle: 'Oficina', craftHint: 'Fabrique equipamentos com materiais.',
+      buy: 'Comprar', make: 'Fabricar', owned: 'Você já tem', needMore: 'Faltam recursos',
+      boughtOk: 'Item adquirido!', craftedOk: 'Item fabricado!',
+      stoneLocked: 'Esta pedra ainda dorme. Desperte a anterior primeiro.', stoneDone: 'Pedra já despertada. Você pode treinar de novo, sem recompensa.',
+      resting: 'Ainda se recuperando...', soon: 'Este caminho ainda está em obras. Volte em breve!',
+      bridgeTitle: 'Construir a ponte', bridgeText: 'Reúna os recursos para atravessar o rio.', build: 'Construir', built: 'Ponte construída! O caminho está aberto.',
+      req: 'Requisitos', reqLevel: 'Nível',
+      adaTip: 'Seu próximo objetivo: a pedra {n} desta região. Se travar, use as dicas no desafio.',
+      adaAll: 'Você despertou todas as pedras! Junte madeira, pedra e cristais e construa a ponte, a leste.',
+      liaTip: 'Próximo objetivo: a pedra {n} da floresta. Lembre: a indentação importa!',
+      liaAll: 'Todas as pedras da floresta despertaram. A Montanha dos Laços espera por você em breve!',
+      lesson: 'Aula', task: 'Desafio', run: 'Executar', hint: 'Dica', hintsLeft: 'Sem mais dicas', reread: 'Rever aula', start: 'Resolver desafio',
+      loadingPy: 'Carregando o Python (só na primeira vez, pode levar um pouco)...', running: 'Executando...',
+      output: 'Saída', noOutput: '(sem saída)', passed: 'Passou! Pedra despertada.', failed: 'Ainda não passou.', allTests: 'Todos os testes passaram.',
+      errorLine: 'Erro: {e}', gotExpected: 'Saída: {got}\nEsperado: {expect}', caseFail: '{call} deu {got}, esperado {expect}', caseErr: '{call} falhou: {e}',
+      timeout: 'O código demorou demais (laço infinito?).', pyFail: 'Não foi possível carregar o Python. Verifique a internet e tente de novo.',
+      reward: 'Recompensa', levelUp: 'Subiu para o nível {n}!',
+      language: 'Idioma', save: 'Salvar', reset: 'Apagar progresso', resetAsk: 'Apagar todo o progresso? Isso não pode ser desfeito.', confirm: 'Confirmar',
+      controls: 'Joystick: andar. Botão de ação: interagir.', placeholder: 'Escreva seu código Python aqui'
     },
     en: {
-      appTitle: 'Code Puzzle',
-      tagline: 'Learn programming by solving puzzles',
-      track1: 'Track 1: Programming logic',
-      track2: 'Track 2: Python',
-      soon: 'Coming soon',
-      pythonSoon: 'After logic, you will write real Python right in your browser.',
-      level: 'Level',
-      goal: 'Goal',
-      lesson: 'Lesson',
-      yourProgram: 'Your program',
-      emptyProgram: 'Tap the blocks below to build your program.',
-      blocks: 'blocks',
-      run: 'Run',
-      reset: 'Reset',
-      clear: 'Clear',
-      next: 'Next level',
-      back: 'Levels',
-      move: 'Move',
-      left: 'Turn left',
-      right: 'Turn right',
-      repeat: 'Repeat',
-      times: 'times',
-      ifWall: 'If there is a wall ahead',
-      then: 'then',
-      otherwise: 'else',
-      win: 'You did it!',
-      crash: 'The robot hit a wall. Check the path.',
-      incomplete: 'The program ended before reaching the goal.',
-      loop: 'Program too long. Check your loops.',
-      tooMany: 'Block limit reached.',
-      stars: 'Stars',
-      allDone: 'Track complete! Python is coming soon.',
-      coins: 'Coins'
+      title: 'Code Quest', tagline: 'Explore, learn Python and level up',
+      bag: 'Bag', menu: 'Menu', close: 'Close', next: 'Continue', back: 'Back',
+      level: 'Lv', materials: 'Materials', gear: 'Gear', none: 'None yet',
+      talk: 'Talk', gather: 'Gather', solve: 'Stone', craft: 'Workshop', shop: 'Shop', read: 'Read', bridge: 'Bridge',
+      workbench: 'Workshop', shopTitle: "Bit's Shop", bitHello: 'Bit: Coins turn into style and perks. Take a look!',
+      craftTitle: 'Workshop', craftHint: 'Craft gear from materials.',
+      buy: 'Buy', make: 'Craft', owned: 'You already own it', needMore: 'Not enough resources',
+      boughtOk: 'Item acquired!', craftedOk: 'Item crafted!',
+      stoneLocked: 'This stone is still asleep. Awaken the previous one first.', stoneDone: 'Stone already awakened. You can practice again, with no reward.',
+      resting: 'Still recovering...', soon: 'This path is still under construction. Come back soon!',
+      bridgeTitle: 'Build the bridge', bridgeText: 'Gather the resources to cross the river.', build: 'Build', built: 'Bridge built! The way is open.',
+      req: 'Requirements', reqLevel: 'Level',
+      adaTip: 'Your next goal: stone {n} in this region. If you get stuck, use the hints in the challenge.',
+      adaAll: 'You awakened every stone! Gather wood, stone and crystals and build the bridge to the east.',
+      liaTip: 'Next goal: forest stone {n}. Remember: indentation matters!',
+      liaAll: 'Every forest stone is awake. Loop Mountain will be waiting for you soon!',
+      lesson: 'Lesson', task: 'Challenge', run: 'Run', hint: 'Hint', hintsLeft: 'No more hints', reread: 'Review lesson', start: 'Solve challenge',
+      loadingPy: 'Loading Python (first time only, may take a moment)...', running: 'Running...',
+      output: 'Output', noOutput: '(no output)', passed: 'Passed! Stone awakened.', failed: 'Not yet.', allTests: 'All tests passed.',
+      errorLine: 'Error: {e}', gotExpected: 'Output: {got}\nExpected: {expect}', caseFail: '{call} gave {got}, expected {expect}', caseErr: '{call} failed: {e}',
+      timeout: 'The code took too long (infinite loop?).', pyFail: 'Could not load Python. Check your connection and try again.',
+      reward: 'Reward', levelUp: 'Reached level {n}!',
+      language: 'Language', save: 'Save', reset: 'Erase progress', resetAsk: 'Erase all progress? This cannot be undone.', confirm: 'Confirm',
+      controls: 'Joystick: move. Action button: interact.', placeholder: 'Write your Python code here'
     }
   };
 
   var lang = 'pt';
   try {
-    var saved = localStorage.getItem('cp.lang');
+    var saved = localStorage.getItem('cpq.lang');
     lang = saved || ((navigator.language || 'pt').toLowerCase().indexOf('pt') === 0 ? 'pt' : 'en');
   } catch (e) {}
 
-  root.I18n = {
+  var api = {
+    STR: STR,
     get lang() { return lang; },
-    set lang(v) { lang = v; try { localStorage.setItem('cp.lang', v); } catch (e) {} },
-    t: function (k) { return (STR[lang] && STR[lang][k]) || k; },
-    pick: function (obj) { return obj[lang] || obj.en; }
+    set lang(v) { lang = v; try { localStorage.setItem('cpq.lang', v); } catch (e) {} },
+    t: function (k, vars) {
+      var s = (STR[lang] && STR[lang][k]) || STR.en[k] || k;
+      if (vars) Object.keys(vars).forEach(function (n) { s = s.split('{' + n + '}').join(vars[n]); });
+      return s;
+    },
+    pick: function (o) { return o ? (o[lang] || o.en) : ''; }
   };
-})(window);
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.I18n = api;
+})(typeof window !== 'undefined' ? window : this);
