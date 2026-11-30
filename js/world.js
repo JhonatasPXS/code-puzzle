@@ -143,18 +143,20 @@
       var g = c.createRadialGradient(128, 128, 80, 128, 128, 190); g.addColorStop(0, 'rgba(10,6,24,0)'); g.addColorStop(1, 'rgba(10,6,24,.55)');
       c.fillStyle = g; c.fillRect(0, 0, 256, 256);
     });
-    /* Equipamentos (16x24, ancorados em baixo; o corpo ocupa y 8..23). */
-    cvs(sc, 'g_hat', 16, 24, function (c) {
-      for (var r = 0; r < 7; r++) { var w = 2 + r, x0 = 8 - Math.floor(w / 2); px(c, OUT, x0 - 1, 2 + r, w + 2, 1); px(c, '#8e5bd1', x0, 2 + r, w, 1); }
-      px(c, OUT, 7, 1, 2, 1); px(c, OUT, 2, 9, 12, 2); px(c, '#8e5bd1', 3, 9, 10, 1); px(c, '#f2c94c', 4, 8, 8, 1);
+    /* Equipamentos (mesmo quadro 20x38 do corpo, ancorados em baixo). */
+    cvs(sc, 'g_hat', 20, 38, function (c) {
+      /* chapéu de explorador: copa + aba + pena */
+      px(c, OUT, 5, 5, 10, 1); px(c, OUT, 4, 6, 12, 7); px(c, '#b9773c', 5, 6, 10, 5); px(c, '#d9955e', 5, 6, 4, 3); px(c, '#8f5a2c', 12, 7, 3, 4);
+      px(c, '#d1473b', 5, 10, 10, 2); px(c, OUT, 1, 12, 18, 3); px(c, '#c98a4a', 2, 12, 16, 1); px(c, '#8f5a2c', 2, 13, 16, 1);
+      px(c, '#ffffff', 14, 3, 1, 4); px(c, '#ffe58a', 15, 2, 1, 5); px(c, OUT, 13, 2, 1, 1); px(c, OUT, 16, 1, 1, 1);
     });
-    cvs(sc, 'g_cape', 16, 24, function (c) { px(c, OUT, 2, 14, 12, 10); px(c, '#d1473b', 3, 15, 10, 8); px(c, '#9e2f27', 3, 20, 10, 3); });
-    cvs(sc, 'g_boots', 16, 24, function (c) { px(c, '#5a3220', 4, 21, 3, 3); px(c, '#5a3220', 9, 21, 3, 3); px(c, '#c88a4a', 4, 21, 3, 1); px(c, '#c88a4a', 9, 21, 3, 1); });
-    cvs(sc, 'g_pick', 16, 24, function (c) {
-      px(c, '#6b4a2a', 13, 12, 1, 9); px(c, '#6b4a2a', 14, 11, 1, 3); px(c, OUT, 11, 10, 5, 1); px(c, '#b7c3d6', 11, 11, 5, 1); px(c, OUT, 10, 11, 1, 1);
+    cvs(sc, 'g_cape', 20, 38, function (c) { px(c, OUT, 3, 22, 14, 14); px(c, '#d1473b', 4, 23, 12, 12); px(c, '#9e2f27', 4, 30, 12, 5); px(c, '#f2c94c', 4, 23, 12, 1); });
+    cvs(sc, 'g_boots', 20, 38, function (c) { px(c, '#5a3220', 7, 33, 3, 4); px(c, '#5a3220', 10, 33, 3, 4); px(c, '#e0a860', 7, 33, 3, 1); px(c, '#e0a860', 10, 33, 3, 1); px(c, OUT, 7, 37, 6, 1); });
+    cvs(sc, 'g_pick', 20, 38, function (c) {
+      px(c, '#6b4a2a', 17, 26, 1, 10); px(c, OUT, 16, 25, 1, 12); px(c, OUT, 18, 26, 1, 10);
+      px(c, OUT, 13, 24, 7, 3); px(c, '#b7c3d6', 14, 25, 5, 1); px(c, '#e8f0ff', 14, 25, 2, 1);
     });
-    recolor(sc, 'samg', 'ada', 150, 1.05, 0.95);
-    recolor(sc, 'samb', 'lia', -80, 1.1, 1.0);
+    Sprites.sheet(sc, 'ch_ada'); Sprites.sheet(sc, 'ch_lia'); Sprites.sheet(sc, 'ch_hero');
   }
 
   /* ---------- Cenas ---------- */
@@ -260,7 +262,7 @@
     var ppx = sp.px !== undefined ? sp.px : sp.x * TILE + 16, ppy = sp.py !== undefined ? sp.py : sp.y * TILE + 28;
     this.shadow = this.add.image(ppx, ppy, 'shadow').setScale(PX).setDepth(1);
     this.cape = this.add.image(0, 0, 'g_cape').setOrigin(0.5, 1);
-    this.body = this.add.sprite(0, 0, 'ninja', 0).setOrigin(0.5, 1);
+    this.body = this.add.sprite(0, 0, 'ch_hero', 0).setOrigin(0.5, 1);
     this.boots = this.add.image(0, 0, 'g_boots').setOrigin(0.5, 1);
     this.hat = this.add.image(0, 0, 'g_hat').setOrigin(0.5, 1);
     this.pickSpr = this.add.image(0, 0, 'g_pick').setOrigin(0.5, 1);
@@ -317,8 +319,8 @@
     if (o.type === 'sign') { shadow(); spr = this.add.image(cx, by, 'signcross'); }
     else if (o.type === 'npc') {
       shadow();
-      spr = this.add.sprite(cx, by, o.id === 'ada' ? 'ada' : o.id === 'lia' ? 'lia' : 'ninja', 0);
-      it.lbl = this.add.text(cx, by - 52, o.name, { fontFamily: 'monospace', fontSize: '13px', fontStyle: 'bold', color: '#fff3c4', stroke: OUT, strokeThickness: 4 }).setOrigin(0.5).setDepth(d + 1);
+      spr = this.add.sprite(cx, by, o.id === 'ada' ? 'ch_ada' : o.id === 'lia' ? 'ch_lia' : 'ch_hero', 0);
+      it.lbl = this.add.text(cx, by - 84, o.name, { fontFamily: 'monospace', fontSize: '13px', fontStyle: 'bold', color: '#fff3c4', stroke: OUT, strokeThickness: 4 }).setOrigin(0.5).setDepth(d + 1);
       this.tweens.add({ targets: spr, scaleY: PX * 1.04, yoyo: true, repeat: -1, duration: 900 + Math.random() * 300, ease: 'Sine.easeInOut' });
       this.npcs.push(it);
     }
