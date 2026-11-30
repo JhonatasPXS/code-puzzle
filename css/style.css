@@ -136,7 +136,7 @@ canvas.bigmap { width: 100%; height: auto; image-rendering: pixelated; border-ra
 /* Batalha */
 .battle .foe { text-align: center; background: radial-gradient(ellipse at 50% 80%, #2a3f2a, #10182c 70%); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px 4px; }
 .battle .foe .row { text-align: left; }
-.foeimg { width: 150px; height: 150px; margin-top: 2px; animation: bob 1.2s ease-in-out infinite; }
+.foeimg { width: auto; max-width: 200px; height: 150px; object-fit: contain; margin-top: 2px; animation: bob 1.2s ease-in-out infinite; }
 .foeimg.gone { animation: vanish .5s forwards; }
 @keyframes bob { 50% { transform: translateY(-6px) scaleY(1.03); } }
 @keyframes vanish { to { opacity: 0; transform: scale(.4) rotate(20deg); } }

@@ -21,7 +21,7 @@
     State.hp(s); bag = [];
 
     var box = el('div', { class: 'battle' });
-    var foeImg = el('img', { class: 'foeimg', src: Enemies.url(kind), alt: '' });
+    var foeImg = el('img', { class: 'foeimg', src: 'assets/enemies/' + kind + '_0.webp', alt: '' });
     var foeBar = el('i'), foeTxt = el('span', { class: 'muted' });
     var meBar = el('i'), meTxt = el('span', { class: 'muted' });
     var log = el('div', { class: 'blog' });
@@ -55,6 +55,7 @@
         if (over) return;
         if (Math.random() < 0.1) { say('💨 ' + t('dodge'), 'muted'); busy = false; menu(); return; }
         var n = vary(Math.max(1, E.atk - st.def));
+        foeImg.src = 'assets/enemies/' + kind + '_1.webp'; setTimeout(function () { if (!over) foeImg.src = 'assets/enemies/' + kind + '_0.webp'; }, 600);
         s.hp -= n; hitFx(box); if (root.buzz) root.buzz([40, 30, 40]);
         say('💥 ' + t('foeHits', { e: pick(E.name), n: n }), 'bad'); bars();
         if (s.hp <= 0) { lose(); return; }

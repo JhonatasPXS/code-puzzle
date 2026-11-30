@@ -246,11 +246,13 @@
     var self = this;
     Object.keys(HD).forEach(function (k) { self.load.image(k, 'assets/env/' + HD[k][0] + '.webp'); });
     ['grass', 'flowers', 'dirt', 'water', 'forest'].forEach(function (k) { self.load.image('gr_' + k, 'assets/ground/' + k + '.webp'); });
+    ['bug', 'glitch', 'loop', 'nullptr'].forEach(function (k) { [0, 1].forEach(function (f) { self.load.image('en_' + k + f, 'assets/enemies/' + k + '_' + f + '.webp'); }); });
     Object.keys(CH).forEach(function (k) { self.load.spritesheet('ch_' + k, 'assets/ch_' + k + '.webp', { frameWidth: CH[k].w, frameHeight: CH[k].h }); });
   };
   BootScene.prototype.create = function () {
     var self = this; Object.keys(CH).forEach(function (k) { self.textures.get('ch_' + k).setFilter(Phaser.Textures.FilterMode.LINEAR); });
     Object.keys(HD).forEach(function (k) { self.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR); });
+    ['bug', 'glitch', 'loop', 'nullptr'].forEach(function (k) { [0, 1].forEach(function (f) { if (self.textures.exists('en_' + k + f)) self.textures.get('en_' + k + f).setFilter(Phaser.Textures.FilterMode.LINEAR); }); });
     makeTextures(this); Enemies.textures(this); this.scene.start('World', { region: G.state.region }); };
 
   var WorldScene = function () { Phaser.Scene.call(this, { key: 'World' }); };
@@ -651,6 +653,7 @@
 
 
   /* ---------- Inimigos no mapa ---------- */
+  var EN_W = { bug: 44, glitch: 50, loop: 56, nullptr: 50 };
   WorldScene.prototype.spawnEnemies = function () {
     var self = this, M = this.map, R = this.R, st = R.start, used = {};
     this.foes = [];
@@ -666,7 +669,7 @@
         var k = Math.floor(Math.random() * cells.length), c = cells.splice(k, 1)[0];
         var px = c[0] * TILE + 16, py = c[1] * TILE + 28;
         var sh = self.add.image(px, py - 2, 'shadow').setScale(PX * 1.2, PX).setDepth(1);
-        var sp = self.add.image(px, py, 'en_' + spec.kind + '0').setOrigin(0.5, 1).setScale(0.34);
+        var sp = self.add.image(px, py, 'en_' + spec.kind + '0').setOrigin(0.5, 1); sp.setScale((EN_W[spec.kind] || 48) / sp.frame.width);
         self.foes.push({ kind: spec.kind, spr: sp, sh: sh, home: { x: px, y: py }, tgt: null, ph: Math.random() * 6, alive: true, stunUntil: 0, respawnAt: 0 });
       }
     });
@@ -679,7 +682,8 @@
     (this.foes || []).forEach(function (f) {
       if (!f.alive) { if (now >= f.respawnAt) { f.alive = true; f.spr.setPosition(f.home.x, f.home.y).setVisible(true).setAlpha(0); f.sh.setVisible(true); self.tweens.add({ targets: f.spr, alpha: 1, duration: 600 }); } else return; }
       var E = C.ENEMIES[f.kind], sp = f.spr, dx = p.x - sp.x, dy = p.y - sp.y, d = Math.hypot(dx, dy);
-      sp.setTexture('en_' + f.kind + (Math.floor(time / 380 + f.ph) % 2));
+      var near = d < 150; sp.setTexture('en_' + f.kind + (near && Math.floor(time / 300 + f.ph) % 2 ? 1 : 0)); sp.setScale((EN_W[f.kind] || 48) / sp.frame.width);
+      sp.y += 0; sp.setOrigin(0.5, 1);
       if (!open && now > f.stunUntil) {
         var vx = 0, vy = 0, spd = E.speed;
         if (d < 150) { vx = dx / d; vy = dy / d; spd *= 1.25; }
