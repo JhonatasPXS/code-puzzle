@@ -169,3 +169,16 @@ Object.keys(reg).forEach((rid) => {
 }
 
 process.exit(fail ? 1 : 0);
+
+/* Comparação tolerante */
+(function () {
+  var Ck = require('../js/check.js');
+  var ch = { check: { type: 'stdout', expect: 'Hello, world!' } };
+  var r = Ck.evaluate(ch, { stdout: 'hello,   World!\n' }, '');
+  console.log((r.pass && r.near.length === 1 ? 'OK  ' : 'FAIL') + ' maiúsculas/espaços aceitos com aviso');
+  var r2 = Ck.evaluate(ch, { stdout: 'Hello world' }, '');
+  console.log((!r2.pass ? 'OK  ' : 'FAIL') + ' texto diferente continua reprovado');
+  var cf = { check: { type: 'function', cases: [{ call: 'door("gold")', expect: "'open'" }] } };
+  var r3 = Ck.evaluate(cf, { results: [{ v: "'Open'" }] }, '');
+  console.log((r3.pass ? 'OK  ' : 'FAIL') + ' retorno com maiúscula aceito');
+})();

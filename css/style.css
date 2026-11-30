@@ -162,3 +162,5 @@ canvas.bigmap { width: 100%; height: auto; image-rendering: pixelated; border-ra
 .codekeys { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
 .codekeys button { flex: 1 0 auto; min-width: 44px; padding: 8px 6px; font: 600 16px ui-monospace, Menlo, monospace; border-radius: 9px; }
 .codekeys button:last-child { flex-basis: 100%; font-family: inherit; font-size: 14px; }
+
+.neartip { color: #ffe08a; font-size: 14px; margin-top: 6px; font-weight: 400; }

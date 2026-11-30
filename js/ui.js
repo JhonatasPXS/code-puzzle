@@ -428,6 +428,10 @@
           if (r.pass) {
             var first = !s.done[id], rw = State.complete(s, id, ch.reward);
             res.className = 'res ok'; res.textContent = '✓ ' + t('passed');
+            if (r.near && r.near.length) {
+              var nx = r.near[0];
+              res.appendChild(el('div', { class: 'neartip', style: 'white-space:pre-line', text: '💡 ' + t('nearTip', { got: nx.got, expect: nx.expect }) }));
+            }
             if (rw) {
               var bits = ['+' + rw.xp + ' XP' + (rw.focus ? ' ⚡' : ''), itemTxt('coins', rw.coins), itemTxt('crystal', rw.crystal)];
               res.appendChild(el('div', { class: 'reward', text: t('reward') + ': ' + bits.join('  ') + (rw.levelUp ? '\n⭐ ' + t('levelUp', { n: rw.levelUp }) : ''), style: 'white-space:pre-line' }));
