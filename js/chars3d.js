@@ -95,7 +95,26 @@
   function blush(parent, y, z, col) {
     [-1, 1].forEach(function (s) { var m = add(parent, sph(0.05, 10, 6), B(col || 0xff9aa0, { transparent: true, opacity: 0.45 }), s * 0.14, y, z - 0.02, { s: [1, 0.55, 0.2], noOl: true, noShadow: true }); m.rotation.y = s * 0.5; });
   }
-  var SKIN = 0xffd9bc;
+  /* Rosto desenhado: recorte da arte do personagem projetado na frente da cabeça (assets/faces/<nome>.png). */
+  var TEXLOAD = new THREE.TextureLoader(), TEXC = {};
+  function faceTex(name) { if (!TEXC[name]) { var t = TEXLOAD.load('assets/faces/' + name + '.png?v=21'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; TEXC[name] = t; } return TEXC[name]; }
+  function faceDecal(head, name, o) {
+    o = o || {};
+    var w = o.w || 2.2, ts = o.ts || 0.86, tl = o.tl || 1.66, R = (o.r || 0.2765);
+    var m = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 16, Math.PI / 2 - w / 2, w, ts, tl), new THREE.MeshBasicMaterial({ map: faceTex(name), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.scale.set(1, 1, 0.95); m.userData.noOl = true; m.renderOrder = 2; head.add(m); return m;
+  }
+  /* Decalque curvo sobre um elipsoide (visor do Bit, rosto vazio do Nul). */
+  function ellDecal(parent, name, pos, sc, w, ts, tl) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16, Math.PI / 2 - w / 2, w, ts, tl), new THREE.MeshBasicMaterial({ map: faceTex(name), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.position.set(pos[0], pos[1], pos[2]); m.scale.set(sc[0], sc[1], sc[2]); m.userData.noOl = true; m.renderOrder = 2; parent.add(m); return m;
+  }
+  /* Casca de cabelo nas laterais e atrás da cabeça (a frente é o rosto desenhado). */
+  function hairShell(head, col, w, depth) {
+    var m = add(head, sph(0.2745, 22, 14, Math.PI / 2 + (w || 1.7) / 2, Math.PI * 2 - (w || 1.7), 0, depth || 2.1), M(col), 0, 0, 0, { s: [1, 1, 0.95] });
+    m.material.side = THREE.DoubleSide; return m;
+  }
+  var SKIN = 0xf8d2b4;
   function headBase(rig, skin) {
     var h = add(rig.head, sph(0.27, 22, 16), M(skin || SKIN), 0, 0, 0, { s: [1, 1, 0.95] });
     add(rig.hips, cyl(0.055, 0.06, 0.1, 10), M(skin || SKIN), 0, 0.52, 0);
@@ -195,12 +214,9 @@
   BUILD.hero = function () {
     var r = newRig(), hair = 0x84502a, blue = 0x3f74b8;
     headBase(r);
-    eye(r.head, -1, { x: 0.1, y: -0.02, z: 0.232, iris: 0x2f9bf0, s: 1.05 }); eye(r.head, 1, { x: 0.1, y: -0.02, z: 0.232, iris: 0x2f9bf0, s: 1.05 });
-    mouth(r.head, -0.115, 0.252, 0.035, 0x7a2f35);
-    add(r.head, box(0.055, 0.022, 0.01), B(0xe8b890), 0.0, -0.045, 0.262, { noOl: true, noShadow: true });
+    faceDecal(r.head, 'hero');
     /* cabelo */
-    hairCap(r.head, hair, { fr: 7, fl: 0.18, spread: 1.15 });
-    add(r.head, sph(0.285, 18, 12), M(hair), 0, -0.03, -0.05, { s: [1, 0.92, 0.9] });
+    hairCap(r.head, hair, { fr: 0, len: 0.37 }); hairShell(r.head, hair, 1.1);
     [-1, 1].forEach(function (s) {
       var g = grp(r.head, 0, 0, 0, s * 1.5); add(g, cone(0.06, 0.2, 7), M(hair), 0, 0.02, 0.25, { r: [Math.PI - 0.1, 0, s * 0.1] });
       var g2 = grp(r.head, 0, 0, 0, Math.PI + s * 0.7); add(g2, cone(0.07, 0.22, 7), M(hair), 0, 0.04, 0.24, { r: [Math.PI - 0.3, 0, 0] });
@@ -235,9 +251,8 @@
   BUILD.ada = function () {
     var r = newRig(), hair = 0xa99ae0, navy = 0x2f3480;
     headBase(r);
-    eye(r.head, -1, { x: 0.1, y: -0.02, z: 0.232, iris: 0xe4b43e, s: 1.0 }); eye(r.head, 1, { x: 0.1, y: -0.02, z: 0.232, iris: 0xe4b43e, s: 1.0 });
-    mouth(r.head, -0.118, 0.25, 0.028, 0xb0605f); blush(r.head, -0.07, 0.235);
-    hairCap(r.head, hair, { fr: 9, fl: 0.2, fw: 0.05, spread: 1.15, len: 0.46 });
+    faceDecal(r.head, 'ada');
+    hairCap(r.head, hair, { fr: 0, len: 0.37 }); hairShell(r.head, hair, 1.1, 2.4);
     /* cabelo longo atrás + mechas laterais */
     var back = grp(r.head, 0, 0.02, -0.1); r.sways.push({ g: back, base: 0, k: 0.15 });
     add(back, sph(0.3, 16, 12), M(hair), 0, -0.25, 0, { s: [1.0, 1.75, 0.62] });
@@ -278,9 +293,8 @@
   BUILD.lia = function () {
     var r = newRig(), hair = 0x7fdcc2, green = 0x4c8c47;
     headBase(r);
-    eye(r.head, -1, { x: 0.1, y: -0.02, z: 0.232, iris: 0x4cc6c4, s: 1.0 }); eye(r.head, 1, { x: 0.1, y: -0.02, z: 0.232, iris: 0x4cc6c4, s: 1.0 });
-    mouth(r.head, -0.118, 0.25, 0.028, 0xb0605f); blush(r.head, -0.07, 0.235, 0xff9a90);
-    hairCap(r.head, hair, { fr: 9, fl: 0.2, fw: 0.05, spread: 1.15, len: 0.46 });
+    faceDecal(r.head, 'lia');
+    hairCap(r.head, hair, { fr: 0, len: 0.37 }); hairShell(r.head, hair, 1.1, 2.3);
     [-1, 1].forEach(function (s) { add(r.head, sph(0.1, 10, 8), M(hair), s * 0.245, -0.12, 0.03, { s: [0.5, 1.7, 0.7] }); });
     var back = grp(r.head, 0, 0.0, -0.18); add(back, sph(0.27, 14, 10), M(hair), 0, 0, 0, { s: [1.0, 1.2, 0.6] });
     var pony = grp(r.head, 0, 0.27, -0.12); pony.rotation.x = 0.0; r.sways.push({ g: pony, base: 0.35, k: 0.5, kz: 0.8 });
@@ -322,15 +336,7 @@
     var head = grp(r.hips, 0, 1.2 - 0.72, 0); r.head = head;
     add(head, sph(0.34, 24, 16), M(pearl), 0, 0, 0, { s: [1, 0.95, 0.95] });
     add(head, sph(1, 20, 14), M(0x141c48), 0, -0.01, 0.255, { s: [0.27, 0.19, 0.12] });
-    var face = canvasTex(256, 160, function (c, w, h) {
-      c.clearRect(0, 0, w, h); c.strokeStyle = '#5ff3ff'; c.lineWidth = 12; c.lineCap = 'round'; c.shadowColor = '#5ff3ff'; c.shadowBlur = 14;
-      c.beginPath(); c.arc(78, 78, 22, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
-      c.beginPath(); c.arc(178, 78, 22, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
-      c.beginPath(); c.arc(128, 98, 24, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
-    });
-    var fp = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.29), new THREE.MeshBasicMaterial({ map: face, transparent: true, depthWrite: false }));
-    fp.position.set(0, -0.01, 0.372); fp.userData.noOl = true; head.add(fp);
-    var eyeBlink = function (t) { var b = (t % 4.0) > 3.85; fp.scale.y = b ? 0.15 : 1; }; r.ticks.push(eyeBlink);
+    ellDecal(head, 'bit', [0, -0.01, 0.255], [0.277, 0.197, 0.127], 1.9, Math.PI / 2 - 0.78, 1.56);
     [-1, 1].forEach(function (s) { add(head, cyl(0.1, 0.1, 0.06, 18), M(gold), s * 0.335, 0.0, 0, { r: [0, 0, Math.PI / 2] }); add(head, cyl(0.065, 0.065, 0.07, 14), M(0xf3d070), s * 0.338, 0.0, 0, { r: [0, 0, Math.PI / 2], noOl: true }); });
     add(head, cyl(0.012, 0.012, 0.16, 6), M(0x9bb0c8), 0.0, 0.42, 0, { noOl: true });
     var ball = add(head, sph(0.05, 10, 8), M(0xff7ad8, { emissive: 0xff7ad8, emissiveIntensity: 0.6 }), 0, 0.52, 0);
@@ -370,10 +376,8 @@
     add(hood, cone(0.14, 0.3, 10), M(0x6c4ab4), 0, 0.3, -0.16, { r: [-0.9, 0, 0] });
     add(r.head, sph(1, 20, 14), M(dark), 0, -0.02, 0.15, { s: [0.2, 0.26, 0.13] });
     add(r.head, tor(0.22, 0.04, Math.PI * 2), M(0x7a58c4), 0, -0.01, 0.2, { s: [0.9, 1.22, 0.8] });
-    [-1, 1].forEach(function (s) {
-      add(r.head, sph(0.05, 10, 6), B(0xff5cf0), s * 0.09, 0.03, 0.3, { s: [1.5, 0.55, 0.2], r: [0, 0, s * 0.35], noOl: true, noShadow: true });
-      glow(r.head, 0xff5cf0, 0.22, s * 0.09, 0.03, 0.31);
-    });
+    ellDecal(r.head, 'nul', [0, -0.02, 0.15], [0.207, 0.267, 0.134], 1.7, Math.PI / 2 - 0.85, 1.7);
+    glow(r.head, 0xff5cf0, 0.5, 0, 0.03, 0.31);
     var A = { ur: 0.075, fr: 0.08, flare: 1.9, up: robe, fo: 0x553a94, hand: dark, hr: 0.055 };
     arm(r, -1, A); arm(r, 1, A);
     r.off = { aL: -0.45, eL: -1.0, zL: 0.1, eR: -0.15, zR: 0.12 };
