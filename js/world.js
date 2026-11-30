@@ -206,7 +206,12 @@
   var CH = { hero: { w: 114, h: 180 }, lia: { w: 90, h: 162 }, ada: { w: 138, h: 218 }, bit: { w: 120, h: 209 } };
   var CS = 0.5;
   /* Herói: 0 frente parado, 1-4 andando p/ baixo; 5 de lado (olha p/ esquerda); 6-9 andando p/ direita; 15 costas, 16-19 andando p/ cima. */
-  var HERO = { down: { idle: 0, walk: [1, 2, 3, 4] }, up: { idle: 15, walk: [16, 17, 18, 19] }, side: { idle: 5, walk: [6, 7, 8, 9] } };
+  /* Ciclos de passo só com quadros coerentes; [quadro, espelhar] alterna a perna espelhando o mesmo passo. */
+  var HERO = {
+    down: { idle: 0, walk: [[1, 0], [0, 0], [1, 1], [0, 0]] },
+    up: { idle: 15, walk: [[19, 0], [15, 0], [19, 1], [15, 0]] },
+    side: { idle: 5, walk: [[7, 0], [9, 0], [8, 0], [6, 0]] }
+  };
   var DIRCOL = { down: 0, up: 1, left: 2, right: 3 };
 
   WorldScene.prototype.create = function () {
@@ -449,9 +454,12 @@
       if (time - this.dustAt > (St.gear.boots ? 110 : 170)) { this.dustAt = time; this.puff(p.x, p.y); }
     } else this.stepT = 0;
     var side = this.dir === 'left' || this.dir === 'right', an = HERO[side ? 'side' : this.dir];
-    if (moving) { this.body.setFrame(an.walk[Math.floor(this.stepT * 2.6) % 4]); this.body.setFlipX(this.dir === 'left'); }
+    if (moving) {
+      var st = an.walk[Math.floor(this.stepT * 0.62) % 4];
+      this.body.setFrame(st[0]); this.body.setFlipX(side ? this.dir === 'left' : !!st[1]);
+    }
     else { this.body.setFrame(an.idle); this.body.setFlipX(this.dir === 'right'); }
-    var hop = moving ? Math.abs(Math.sin(this.stepT * 2.6 * Math.PI / 2)) * 0.3 : 0, lift = -hop;
+    var hop = moving ? Math.abs(Math.sin(this.stepT * 0.62 * Math.PI / 2)) * 0.6 : 0, lift = -hop;
     this.body.y = lift; this.hat.y = lift; this.cape.y = lift * 0.6; this.boots.y = lift * 0.4; this.pickSpr.y = lift;
     if (this.dir === 'up') this.avatar.bringToTop(this.cape); else this.avatar.sendToBack(this.cape);
     p.setDepth(p.y);
