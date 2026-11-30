@@ -55,6 +55,7 @@
       small.hidden = false;
       small.onclick = function () { Minimap.open(); };
     },
+    refresh: function () { if (M) terrain = paintTerrain(M); },
     update: function (player, now) {
       if (!small || now - last < 100) return; last = now;
       render(small, 3, player);

@@ -170,6 +170,68 @@
     });
   }
 
+
+  /* ---------- Chão ilustrado ---------- */
+  var GS = 2; /* resolução do chão: 2 px de textura por px do mundo */
+  function buildGround(sc, M, R, forest) {
+    var key = 'ground_' + R.id + (sc.built ? '_b' : '');
+    if (!sc.textures.exists(key)) {
+      var W = M.W * TILE * GS, H = M.H * TILE * GS, cvsEl = document.createElement('canvas'); cvsEl.width = W; cvsEl.height = H;
+      var c = cvsEl.getContext('2d');
+      function pat(k) { return c.createPattern(sc.textures.get('gr_' + k).getSourceImage(), 'repeat'); }
+      /* Máscara suave: célula -> canvas pequeno -> ampliado com suavização bilinear. */
+      function mask(test, pad) {
+        var m = document.createElement('canvas'); m.width = M.W + 2; m.height = M.H + 2;
+        var mc = m.getContext('2d'), id = mc.createImageData(m.width, m.height);
+        for (var yy = -1; yy <= M.H; yy++) for (var xx = -1; xx <= M.W; xx++) {
+          var cx = Math.min(M.W - 1, Math.max(0, xx)), cy = Math.min(M.H - 1, Math.max(0, yy));
+          var v = test(M.g[cy][cx]) ? 255 : 0, o = ((yy + 1) * m.width + (xx + 1)) * 4;
+          id.data[o] = id.data[o + 1] = id.data[o + 2] = v; id.data[o + 3] = 255;
+        }
+        mc.putImageData(id, 0, 0);
+        var big = document.createElement('canvas'); big.width = W; big.height = H;
+        var bc = big.getContext('2d'); bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = 'high';
+        var cs = TILE * GS; bc.drawImage(m, 0.5, 0.5, M.W + 1, M.H + 1, -cs / 2 + cs / 2, -cs / 2 + cs / 2, (M.W + 1) * cs, (M.H + 1) * cs);
+        return bc.getImageData(0, 0, W, H).data;
+      }
+      /* 1) base */
+      c.fillStyle = pat(forest ? 'forest' : 'grass'); c.fillRect(0, 0, W, H);
+      /* 2) manchas de flores (só na vila) */
+      if (!forest) {
+        var fl = document.createElement('canvas'); fl.width = W; fl.height = H; var fc = fl.getContext('2d');
+        for (var yy = 0; yy < M.H; yy++) for (var xx = 0; xx < M.W; xx++) {
+          if (M.g[yy][xx] !== 'g' || hash(xx, yy, R.seed + 3) < 0.86) continue;
+          var gx = (xx + 0.5) * TILE * GS, gy = (yy + 0.5) * TILE * GS, rr = TILE * GS * (1 + hash(xx, yy, 2));
+          var gr = fc.createRadialGradient(gx, gy, 0, gx, gy, rr); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          fc.fillStyle = gr; fc.fillRect(gx - rr, gy - rr, rr * 2, rr * 2);
+        }
+        fc.globalCompositeOperation = 'source-in'; fc.fillStyle = pat('flowers'); fc.fillRect(0, 0, W, H);
+        c.drawImage(fl, 0, 0);
+      }
+      /* 3) camadas de terra e água recortadas pelas máscaras, com borda irregular */
+      function layer(k, test, rim, rimW, inner) {
+        var mk = mask(test), L = document.createElement('canvas'); L.width = W; L.height = H; var lc = L.getContext('2d');
+        lc.fillStyle = pat(k); lc.fillRect(0, 0, W, H);
+        var img = lc.getImageData(0, 0, W, H), d = img.data;
+        for (var p = 0, i = 0; p < d.length; p += 4, i++) {
+          var px2 = i % W, py2 = (i / W) | 0;
+          var n = (hash(px2 >> 3, py2 >> 3, 7) - 0.5) * 0.16 + (hash(px2 >> 1, py2 >> 1, 3) - 0.5) * 0.05;
+          var v = mk[p] / 255 + n;
+          if (v < 0.5) { d[p + 3] = 0; continue; }
+          if (v < 0.5 + rimW) { d[p] = rim[0]; d[p + 1] = rim[1]; d[p + 2] = rim[2]; if (rim[3] && hash(px2 >> 2, py2 >> 2, 5) > 0.82) { d[p] = rim[3][0]; d[p + 1] = rim[3][1]; d[p + 2] = rim[3][2]; } }
+          else if (inner && v < 0.5 + rimW + inner[3]) { d[p] = (d[p] + inner[0]) >> 1; d[p + 1] = (d[p + 1] + inner[1]) >> 1; d[p + 2] = (d[p + 2] + inner[2]) >> 1; }
+          d[p + 3] = 255;
+        }
+        lc.putImageData(img, 0, 0);
+        /* sombra leve sob a borda da grama */
+        c.save(); c.shadowColor = 'rgba(30,20,10,.35)'; c.shadowBlur = 6 * GS; c.shadowOffsetY = 2 * GS; c.drawImage(L, 0, 0); c.restore();
+      }
+      layer('dirt', function (ch) { return ch === 'p'; }, [92, 62, 40], 0.035, null);
+      layer('water', function (ch) { return ch === 'w' || ch === 'b'; }, [226, 208, 160, [150, 132, 104]], 0.07, [190, 235, 240, 0.035]);
+      var tex = sc.textures.addCanvas(key, cvsEl); tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+    sc.add.image(0, 0, key).setOrigin(0).setScale(1 / GS).setDepth(0);
+  }
   /* ---------- Cenas ---------- */
   var BootScene = function () { Phaser.Scene.call(this, { key: 'Boot' }); };
   BootScene.prototype = Object.create(Phaser.Scene.prototype);
@@ -181,6 +243,7 @@
     this.load.image('floor', 'assets/floor.png'); this.load.image('village', 'assets/village.png'); this.load.image('flowers', 'assets/flowers.png');
     var self = this;
     Object.keys(HD).forEach(function (k) { self.load.image(k, 'assets/env/' + HD[k][0] + '.webp'); });
+    ['grass', 'flowers', 'dirt', 'water', 'forest'].forEach(function (k) { self.load.image('gr_' + k, 'assets/ground/' + k + '.webp'); });
     Object.keys(CH).forEach(function (k) { self.load.spritesheet('ch_' + k, 'assets/ch_' + k + '.webp', { frameWidth: CH[k].w, frameHeight: CH[k].h }); });
   };
   BootScene.prototype.create = function () {
@@ -222,33 +285,12 @@
     this.swayers = []; this.waters = []; this.flies = []; this.flowers = []; this.dustAt = 0; this.sparkAt = 0; this.npcs = [];
     var M = this.map, forest = R.theme === 'forest';
 
-    /* Chão: tudo num RenderTexture 1x (sem costuras), exibido a 2x. */
-    var rt = this.add.renderTexture(0, 0, M.W * 16, M.H * 16).setOrigin(0).setScale(PX).setDepth(0);
-    function isPath(x, y) { return x >= 0 && y >= 0 && x < M.W && y < M.H && (M.g[y][x] === 'p' || M.g[y][x] === 'b'); }
-    function isLand(x, y) { return x >= 0 && y >= 0 && x < M.W && y < M.H && M.g[y][x] !== 'w' && M.g[y][x] !== 'b'; }
+    /* Chão ilustrado: texturas contínuas + máscaras suavizadas (caminhos e água com bordas orgânicas). */
+    var t0 = performance.now(); buildGround(this, M, R, forest); G.groundMs = Math.round(performance.now() - t0);
     var y, x;
     for (y = 0; y < M.H; y++) for (x = 0; x < M.W; x++) {
-      var ch = M.g[y][x], r = hash(x, y, R.seed);
-      if (ch === 'w' || ch === 'b') continue;
-      rt.draw('ft0_5', x * 16, y * 16);
-      if (r > 0.82 && ch === 'g') rt.draw('ft' + (1 + Math.floor((r - 0.82) / 0.045) % 4) + '_5', x * 16, y * 16);
-      if (ch === 'p') {
-        var mask = (isPath(x, y - 1) ? 1 : 0) | (isPath(x + 1, y) ? 2 : 0) | (isPath(x, y + 1) ? 4 : 0) | (isPath(x - 1, y) ? 8 : 0);
-        if (x === 0) mask |= 8;
-        if (x === M.W - 1) mask |= 2;
-        var pm = PATHMAP[mask] || PATHMAP[0];
-        rt.draw('ft' + pm[0] + '_' + pm[1], x * 16, y * 16);
-      }
-    }
-    for (y = 0; y < M.H; y++) for (x = 0; x < M.W; x++) {
       var c2 = M.g[y][x];
-      if (c2 !== 'w' && c2 !== 'b') continue;
-      var wm = (isLand(x, y - 1) ? 1 : 0) | (isLand(x + 1, y) ? 2 : 0) | (isLand(x, y + 1) ? 4 : 0) | (isLand(x - 1, y) ? 8 : 0);
-      if (c2 === 'b') wm = 0;
-      for (var f = 0; f < 3; f++) waterTex(this, wm, f);
-      var ws = this.add.image(x * TILE, y * TILE, 'water' + wm + '_0').setOrigin(0).setScale(PX).setDepth(0.5);
-      ws.wm = wm; this.waters.push(ws);
-      if (c2 === 'w' && wm === 0 && hash(x, y, 9) > 0.86) {
+      if (c2 === 'w' && hash(x, y, 9) > 0.9 && M.g[y - 1] && M.g[y - 1][x] === 'w' && M.g[y + 1] && M.g[y + 1][x] === 'w') {
         var ly = this.add.image(x * TILE + 4 + hash(x, y, 3) * 14, y * TILE + 6 + hash(x, y, 5) * 12, 'lily').setScale(PX).setDepth(0.6);
         this.tweens.add({ targets: ly, y: ly.y + 2, yoyo: true, repeat: -1, duration: 1600 + hash(x, y, 7) * 800, ease: 'Sine.easeInOut' });
       }
@@ -257,16 +299,20 @@
         bridgeTex(this, kind); this.add.image(x * TILE, y * TILE, 'bridge_' + kind).setOrigin(0).setScale(PX).setDepth(1);
       }
     }
-    var wf = 0;
-    if (this.waters.length) this.time.addEvent({ delay: 420, loop: true, callback: function () { wf = (wf + 1) % 3; self.waters.forEach(function (w) { w.setTexture('water' + w.wm + '_' + wf); }); } });
+    /* Brilhos suaves na água. */
+    var wcells = []; for (y = 0; y < M.H; y++) for (x = 0; x < M.W; x++) if (M.g[y][x] === 'w') wcells.push([x, y]);
+    if (wcells.length) this.time.addEvent({ delay: 260, loop: true, callback: function () {
+      var c = wcells[Math.floor(Math.random() * wcells.length)];
+      var sp = self.add.image(c[0] * TILE + Math.random() * TILE, c[1] * TILE + Math.random() * TILE, 'twinkle').setScale(PX * 0.7).setDepth(0.7).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+      self.tweens.add({ targets: sp, alpha: { from: 0, to: 0.8 }, yoyo: true, duration: 500, onComplete: function () { sp.destroy(); } });
+    } });
 
     /* Vegetação e decoração (ordenadas por y). */
     M.decor.forEach(function (d) {
       var hv = hash(d.x, d.y, 11), px0 = d.x * TILE + 16, py0 = (d.y + 1) * TILE - 2;
       if (d.k === 'bush') S(self.add.image(px0, py0, 'bush' + (hv > 0.5 ? 1 : 0)).setOrigin(0.5, 1)).setDepth(py0);
       else if (d.k === 'stump') S(self.add.image(px0, py0, 'stump' + (hv > 0.5 ? 1 : 0)).setOrigin(0.5, 1)).setDepth(py0);
-      else if (d.k === 'tuft' || d.k === 'mush') S(self.add.image(px0 + (hv - 0.5) * 12, py0, 'tuft' + (hv > 0.5 ? 1 : 0)).setOrigin(0.5, 1)).setDepth(d.y * TILE + 1);
-      else if (d.k === 'flower') { var fl = S(self.add.image(px0 + (hv - 0.5) * 14, py0 - 2, 'flower0').setOrigin(0.5, 1)).setDepth(py0); fl.fp = hv * 4; self.flowers.push(fl); }
+      /* tufos e florzinhas pixeladas antigos foram substituídos pelas texturas do chão */
     });
     M.trees.forEach(function (tr) {
       var hv = hash(tr.x, tr.y, 5), key = (tr.k === 'big' ? 'tree_big' : 'tree_med') + (hv > 0.5 ? 1 : 0);
@@ -303,7 +349,7 @@
     this.setGear();
 
     /* Atmosfera: tom por região, vinheta e vaga-lumes/pólen. */
-    this.tint = this.add.rectangle(0, 0, 10, 10, forest ? 0xc8d8f0 : 0xfff3dc).setScrollFactor(0).setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(9000);
+    this.tint = this.add.rectangle(0, 0, 10, 10, forest ? 0xdfe8f4 : 0xfff3dc).setScrollFactor(0).setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(9000);
     this.vig = this.add.image(0, 0, 'vignette').setScrollFactor(0).setDepth(9001);
     for (var i = 0; i < (forest ? 30 : 18); i++) {
       var fl2 = this.add.image(0, 0, 'fly').setScale(PX).setBlendMode(Phaser.BlendModes.ADD).setDepth(8000);
@@ -323,6 +369,7 @@
     G.refreshHud();
     if (!St.seen['region_' + R.id]) { St.seen['region_' + R.id] = true; UI.toast('📍 ' + pick(R.name)); }
     G.saveNow(); this.lastSave = 0;
+    if (!G.titled) { try { if (sessionStorage.getItem('cq.resume')) { sessionStorage.removeItem('cq.resume'); G.titled = true; } } catch (e) {} }
     if (!G.titled) {
       G.titled = true;
       setTimeout(function () { UI.title(function (isNew) { if (isNew) { St.seen.intro = true; UI.dialog('', C.DIALOG.intro, null); } }); }, 300);

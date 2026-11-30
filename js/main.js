@@ -74,3 +74,27 @@
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { setTimeout(fit, 60); });
   setInterval(fit, 700);
 })();
+
+/* Ao voltar para o navegador, o celular pode ter descartado a memória gráfica (chão/árvores/minimapa somem).
+   Se isso acontecer, salvamos e recarregamos direto no jogo, sem a tela de título. */
+(function () {
+  var lost = false, hiddenAt = 0;
+  function hook() {
+    var cv = window.game && window.game.canvas; if (!cv) return setTimeout(hook, 500);
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; });
+    cv.addEventListener('contextlost', function () { lost = true; });
+  }
+  hook();
+  function glLost() { var r = window.game && window.game.renderer, gl = r && r.gl; return !!(gl && gl.isContextLost && gl.isContextLost()); }
+  function resume() {
+    try { G.saveNow(); sessionStorage.setItem('cq.resume', '1'); } catch (e) {}
+    location.reload();
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (window.Minimap && Minimap.refresh) Minimap.refresh();
+    var away = hiddenAt ? Date.now() - hiddenAt : 0;
+    if (lost || glLost() || away > 15000) { if (!(window.UI && UI.isOpen && UI.isOpen())) resume(); else lost = true; return; }
+    setTimeout(function () { if (lost || glLost()) resume(); }, 800);
+  });
+})();
