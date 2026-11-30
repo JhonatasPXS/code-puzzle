@@ -60,3 +60,17 @@
     scene: [Scenes.Boot, Scenes.World]
   });
 })();
+
+/* Garante que o jogo acompanhe giro de tela / barra do navegador (alguns celulares não avisam o Phaser a tempo). */
+(function () {
+  var last = '';
+  function fit() {
+    var g = window.game, el = document.getElementById('game'); if (!g || !g.scale || !el) return;
+    var w = el.clientWidth, h = el.clientHeight, k = w + 'x' + h;
+    if (k === last || !w || !h) return; last = k;
+    if (g.scale.width !== w || g.scale.height !== h) g.scale.resize(w, h);
+  }
+  ['resize', 'orientationchange'].forEach(function (e) { window.addEventListener(e, function () { fit(); setTimeout(fit, 120); setTimeout(fit, 450); }); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { setTimeout(fit, 60); });
+  setInterval(fit, 700);
+})();

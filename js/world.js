@@ -156,7 +156,6 @@
       px(c, '#6b4a2a', 17, 26, 1, 10); px(c, OUT, 16, 25, 1, 12); px(c, OUT, 18, 26, 1, 10);
       px(c, OUT, 13, 24, 7, 3); px(c, '#b7c3d6', 14, 25, 5, 1); px(c, '#e8f0ff', 14, 25, 2, 1);
     });
-    Sprites.sheet(sc, 'ch_ada'); Sprites.sheet(sc, 'ch_lia'); Sprites.sheet(sc, 'ch_hero');
   }
 
   /* ---------- Cenas ---------- */
@@ -168,11 +167,12 @@
     var txt = this.add.text(w / 2, h / 2, 'Code Quest', { fontFamily: 'monospace', fontSize: '28px', color: '#fde68a', stroke: OUT, strokeThickness: 6 }).setOrigin(0.5);
     this.load.on('progress', function (p) { txt.setText('Code Quest ' + Math.round(p * 100) + '%'); });
     this.load.image('floor', 'assets/floor.png'); this.load.image('village', 'assets/village.png'); this.load.image('flowers', 'assets/flowers.png');
-    this.load.image('samb', 'assets/samb.png'); this.load.image('samg', 'assets/samg.png');
-    this.load.spritesheet('ninja', 'assets/ninja.png', { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet('pig', 'assets/pig.png', { frameWidth: 16, frameHeight: 16 });
+    var self = this;
+    Object.keys(CH).forEach(function (k) { self.load.spritesheet('ch_' + k, 'assets/ch_' + k + '.webp', { frameWidth: CH[k].w, frameHeight: CH[k].h }); });
   };
-  BootScene.prototype.create = function () { makeTextures(this); this.scene.start('World', { region: G.state.region }); };
+  BootScene.prototype.create = function () {
+    var self = this; Object.keys(CH).forEach(function (k) { self.textures.get('ch_' + k).setFilter(Phaser.Textures.FilterMode.LINEAR); });
+    makeTextures(this); this.scene.start('World', { region: G.state.region }); };
 
   var WorldScene = function () { Phaser.Scene.call(this, { key: 'World' }); };
   WorldScene.prototype = Object.create(Phaser.Scene.prototype);
@@ -180,6 +180,11 @@
   WorldScene.prototype.init = function (data) { this.regionId = data.region; this.spawn = data.spawn || null; };
 
   function S(img) { return img.setScale(PX); }
+  /* Personagens ilustrados (texturas em ~2x; escala 0.5 no mundo). */
+  var CH = { hero: { w: 114, h: 180 }, lia: { w: 90, h: 162 }, ada: { w: 138, h: 218 }, bit: { w: 120, h: 209 } };
+  var CS = 0.5;
+  /* Herói: 0 frente parado, 1-4 andando p/ baixo; 5 de lado (olha p/ esquerda); 6-9 andando p/ direita; 15 costas, 16-19 andando p/ cima. */
+  var HERO = { down: { idle: 0, walk: [1, 2, 3, 4] }, up: { idle: 15, walk: [16, 17, 18, 19] }, side: { idle: 5, walk: [6, 7, 8, 9] } };
   var DIRCOL = { down: 0, up: 1, left: 2, right: 3 };
 
   WorldScene.prototype.create = function () {
@@ -262,7 +267,7 @@
     var ppx = sp.px !== undefined ? sp.px : sp.x * TILE + 16, ppy = sp.py !== undefined ? sp.py : sp.y * TILE + 28;
     this.shadow = this.add.image(ppx, ppy, 'shadow').setScale(PX).setDepth(1);
     this.cape = this.add.image(0, 0, 'g_cape').setOrigin(0.5, 1);
-    this.body = this.add.sprite(0, 0, 'ch_hero', 0).setOrigin(0.5, 1);
+    this.body = this.add.sprite(0, 0, 'ch_hero', 0).setOrigin(0.5, 1).setScale(CS / PX);
     this.boots = this.add.image(0, 0, 'g_boots').setOrigin(0.5, 1);
     this.hat = this.add.image(0, 0, 'g_hat').setOrigin(0.5, 1);
     this.pickSpr = this.add.image(0, 0, 'g_pick').setOrigin(0.5, 1);
@@ -310,7 +315,8 @@
 
   WorldScene.prototype.setGear = function () {
     var g = G.state.gear;
-    this.cape.setVisible(!!g.cape); this.boots.setVisible(!!g.boots); this.hat.setVisible(!!g.hat); this.pickSpr.setVisible(!!g.pick);
+    /* O visual novo é ilustrado: as peças pixeladas antigas não encaixam, então ficam ocultas (os bônus continuam valendo). */
+    this.cape.setVisible(false); this.boots.setVisible(false); this.hat.setVisible(false); this.pickSpr.setVisible(false);
   };
 
   WorldScene.prototype.makeObject = function (o) {
@@ -319,9 +325,9 @@
     if (o.type === 'sign') { shadow(); spr = this.add.image(cx, by, 'signcross'); }
     else if (o.type === 'npc') {
       shadow();
-      spr = this.add.sprite(cx, by, o.id === 'ada' ? 'ch_ada' : o.id === 'lia' ? 'ch_lia' : 'ch_hero', 0);
-      it.lbl = this.add.text(cx, by - 84, o.name, { fontFamily: 'monospace', fontSize: '13px', fontStyle: 'bold', color: '#fff3c4', stroke: OUT, strokeThickness: 4 }).setOrigin(0.5).setDepth(d + 1);
-      this.tweens.add({ targets: spr, scaleY: PX * 1.04, yoyo: true, repeat: -1, duration: 900 + Math.random() * 300, ease: 'Sine.easeInOut' });
+      spr = this.add.sprite(cx, by, CH[o.id] ? 'ch_' + o.id : 'ch_hero', 0).setOrigin(0.5, 1).setScale(CS); it.big = true;
+      it.lbl = this.add.text(cx, by - spr.displayHeight - 10, o.name, { fontFamily: 'monospace', fontSize: '13px', fontStyle: 'bold', color: '#fff3c4', stroke: OUT, strokeThickness: 4 }).setOrigin(0.5).setDepth(d + 1);
+      this.tweens.add({ targets: spr, scaleY: CS * 1.02, yoyo: true, repeat: -1, duration: 1100 + Math.random() * 300, ease: 'Sine.easeInOut' });
       this.npcs.push(it);
     }
     else if (o.type === 'stone') {
@@ -340,9 +346,11 @@
     }
     else if (o.type === 'shop') {
       shadow(1.3); spr = this.add.image(cx, by, 'cart');
-      var pig = S(this.add.sprite(cx + 40, by, 'pig', 0).setOrigin(0.5, 1)).setDepth(d);
-      this.tweens.add({ targets: pig, scaleY: PX * 1.06, yoyo: true, repeat: -1, duration: 700 });
-      this.time.addEvent({ delay: 500, loop: true, callback: function () { pig.setFrame(pig.frame.name == 0 ? 1 : 0); } });
+      var bot = this.add.sprite(cx + 46, by, 'ch_bit', 0).setOrigin(0.5, 1).setScale(0.3).setDepth(d);
+      this.add.image(cx + 46, by - 3, 'shadow').setScale(PX * 1.1, PX).setDepth(d - 1);
+      this.tweens.add({ targets: bot, y: by - 4, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
+      var bf = [0, 0, 1, 0, 0, 2];
+      this.time.addEvent({ delay: 700, loop: true, callback: function () { bf.push(bf.shift()); bot.setFrame(bf[0]); } });
     }
     else if (o.type === 'bench') { shadow(1.4); spr = this.add.image(cx, by, 'crates'); it.forge = true; }
     else if (o.type === 'bridge') {
@@ -358,7 +366,7 @@
       this.tweens.add({ targets: it.tw, alpha: { from: 0.2, to: 1 }, scale: { from: 0.9, to: 1.6 }, angle: 45, yoyo: true, repeat: -1, duration: 800 + Math.random() * 500 });
     }
     if (!spr) return;
-    S(spr).setOrigin(0.5, 1).setDepth(d); it.spr = spr; this.its.push(it);
+    (it.big ? spr : S(spr)).setOrigin(0.5, 1).setDepth(d); it.spr = spr; this.its.push(it);
   };
 
   function setNodeTex(it, alive) {
@@ -411,9 +419,10 @@
       this.stepT += dt * (St.gear.boots ? 0.016 : 0.013);
       if (time - this.dustAt > (St.gear.boots ? 110 : 170)) { this.dustAt = time; this.puff(p.x, p.y); }
     } else this.stepT = 0;
-    var row = moving ? 1 + (Math.floor(this.stepT * 3.2) % 3) : 0;
-    this.body.setFrame(row * 4 + DIRCOL[this.dir]);
-    var hop = moving ? Math.abs(Math.sin(this.stepT * 3.2)) : 0, lift = -hop * 1.2;
+    var side = this.dir === 'left' || this.dir === 'right', an = HERO[side ? 'side' : this.dir];
+    if (moving) { this.body.setFrame(an.walk[Math.floor(this.stepT * 2.6) % 4]); this.body.setFlipX(this.dir === 'left'); }
+    else { this.body.setFrame(an.idle); this.body.setFlipX(this.dir === 'right'); }
+    var hop = moving ? Math.abs(Math.sin(this.stepT * 2.6 * Math.PI / 2)) * 0.3 : 0, lift = -hop;
     this.body.y = lift; this.hat.y = lift; this.cape.y = lift * 0.6; this.boots.y = lift * 0.4; this.pickSpr.y = lift;
     if (this.dir === 'up') this.avatar.bringToTop(this.cape); else this.avatar.sendToBack(this.cape);
     p.setDepth(p.y);
@@ -428,7 +437,8 @@
       }
       if (o.type === 'npc') {
         var dx = p.x - (o.x * TILE + 16), dy = p.y - (o.y * TILE + 28), near = Math.hypot(dx, dy) < 170;
-        it.spr.setFrame(near ? (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1)) : 0);
+        if (o.id === 'lia') { var sd = near && Math.abs(dx) > Math.abs(dy); it.spr.setFrame(sd ? 1 : 0); it.spr.setFlipX(sd && dx < 0); }
+        else it.spr.setFlipX(near ? dx < 0 : false);
       }
       if (it.forge && time - self.sparkAt > 2600) { self.sparkAt = time; self.spark(o.x * TILE + 12, (o.y + 1) * TILE - 24); }
     });
