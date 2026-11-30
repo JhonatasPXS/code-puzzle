@@ -207,123 +207,114 @@
     return { obj: rig.root, model: rig.root, play: c.play, speed: c.speed, update: c.update };
   }
 
-  /* ---------- Personagens ---------- */
+  /* ---------- Personagens a partir da arte original ---------- */
   var BUILD = {};
 
-  /* HERÓI — garoto de cabelo castanho bagunçado, óculos de aviador, túnica azul, pingente rúnico. */
+  /* A silhueta (canal alfa) da arte vira uma malha 3D "inflada": frente com a ilustração em escala 1:1,
+     costas com uma versão borrada/escurecida (sem rosto). Ver assets/portraits/<nome>.webp. */
+  var SLAB = {}, GW = 128;
+  function slabBuild(name, o, done) {
+    var S = SLAB[name]; if (S) { if (S.ready) done(S); else S.cb.push(done); return; }
+    S = SLAB[name] = { ready: false, cb: [done] };
+    var img = new Image();
+    img.onload = function () {
+      var iw = img.width, ih = img.height, cv = document.createElement('canvas'); cv.width = iw; cv.height = ih;
+      var c = cv.getContext('2d'); c.drawImage(img, 0, 0); var px = c.getImageData(0, 0, iw, ih).data;
+      var W = o.h * iw / ih, gh = Math.round(GW * ih / iw), cs = W / GW, n = (GW + 1) * (gh + 1), i, j, k;
+      var mask = new Uint8Array(n), dist = new Float32Array(n);
+      for (j = 0; j <= gh; j++) for (i = 0; i <= GW; i++) {
+        var sx = Math.min(iw - 1, Math.round(i / GW * (iw - 1))), sy = Math.min(ih - 1, Math.round(j / gh * (ih - 1)));
+        mask[j * (GW + 1) + i] = px[(sy * iw + sx) * 4 + 3] > 140 ? 1 : 0;
+      }
+      /* só o maior componente conectado (descarta pixels soltos) */
+      var lab = new Int32Array(n), best = 0, bestN = 0, cur = 0, st = [];
+      for (k = 0; k < n; k++) if (mask[k] && !lab[k]) {
+        cur++; var cnt = 0; st.length = 0; st.push(k); lab[k] = cur;
+        while (st.length) { var q = st.pop(); cnt++; var qi = q % (GW + 1), qj = (q / (GW + 1)) | 0, nb = [qi > 0 ? q - 1 : -1, qi < GW ? q + 1 : -1, qj > 0 ? q - GW - 1 : -1, qj < gh ? q + GW + 1 : -1];
+          for (var m = 0; m < 4; m++) { var t = nb[m]; if (t >= 0 && mask[t] && !lab[t]) { lab[t] = cur; st.push(t); } } }
+        if (cnt > bestN) { bestN = cnt; best = cur; }
+      }
+      for (k = 0; k < n; k++) mask[k] = lab[k] === best ? 1 : 0;
+      /* distância à borda (chanfro 8 vizinhos) */
+      for (k = 0; k < n; k++) dist[k] = mask[k] ? 1e4 : 0;
+      var G1 = GW + 1, D2 = 1.414;
+      for (j = 0; j <= gh; j++) for (i = 0; i <= GW; i++) { k = j * G1 + i; if (!mask[k]) continue; var d = dist[k];
+        if (i > 0) d = Math.min(d, dist[k - 1] + 1); if (j > 0) d = Math.min(d, dist[k - G1] + 1);
+        if (i > 0 && j > 0) d = Math.min(d, dist[k - G1 - 1] + D2); if (i < GW && j > 0) d = Math.min(d, dist[k - G1 + 1] + D2);
+        if (i === 0 || j === 0 || i === GW || j === gh) d = Math.min(d, 1); dist[k] = d; }
+      for (j = gh; j >= 0; j--) for (i = GW; i >= 0; i--) { k = j * G1 + i; if (!mask[k]) continue; var e = dist[k];
+        if (i < GW) e = Math.min(e, dist[k + 1] + 1); if (j < gh) e = Math.min(e, dist[k + G1] + 1);
+        if (i < GW && j < gh) e = Math.min(e, dist[k + G1 + 1] + D2); if (i > 0 && j < gh) e = Math.min(e, dist[k + G1 - 1] + D2); dist[k] = e; }
+      var R = (o.round || 0.11) / cs, D = o.depth || 0.15;
+      var pf = new Float32Array(n * 3), pb = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
+      for (j = 0; j <= gh; j++) for (i = 0; i <= GW; i++) {
+        k = j * G1 + i; var t = Math.min(1, Math.max(0, (dist[k] - 1) / R)), z = D * (1 - (1 - t) * (1 - t)), x = (i / GW - 0.5) * W, y = o.h * (1 - j / gh);
+        pf[k * 3] = pb[k * 3] = x; pf[k * 3 + 1] = pb[k * 3 + 1] = y; pf[k * 3 + 2] = z; pb[k * 3 + 2] = -z; uv[k * 2] = i / GW; uv[k * 2 + 1] = 1 - j / gh;
+      }
+      for (j = 0; j < gh; j++) for (i = 0; i < GW; i++) {
+        var a = j * G1 + i, b = a + 1, c2 = a + G1, d2 = c2 + 1; if (!(mask[a] && mask[b] && mask[c2] && mask[d2])) continue;
+        idx.push(a, c2, b, b, c2, d2);
+      }
+      function geo(p, flip) {
+        var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        var ii = idx.slice(); if (flip) for (var q = 0; q < ii.length; q += 3) { var tmp = ii[q + 1]; ii[q + 1] = ii[q + 2]; ii[q + 2] = tmp; }
+        g.setIndex(ii); g.computeVertexNormals(); return g;
+      }
+      /* textura das costas: arte borrada (reduz e amplia), escurecida, sem a região do rosto */
+      var bc = document.createElement('canvas'); bc.width = iw; bc.height = ih; var b = bc.getContext('2d');
+      var sm = document.createElement('canvas'); sm.width = 8; sm.height = Math.round(8 * ih / iw); sm.getContext('2d').drawImage(img, 0, 0, sm.width, sm.height);
+      b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high'; b.globalAlpha = 0.28; b.drawImage(sm, 0, 0, iw, ih); b.globalAlpha = 1;
+      /* costas: faixas verticais de cor (chapéu/cabelo/roupa) + 30% do sombreado borrado da arte */
+      var lg = b.createLinearGradient(0, 0, 0, ih); (o.back || [[0, '#666'], [1, '#666']]).forEach(function (st) { lg.addColorStop(st[0], st[1]); });
+      b.globalCompositeOperation = 'destination-over'; b.fillStyle = lg; b.fillRect(0, 0, iw, ih); b.globalCompositeOperation = 'source-over';
+      b.globalCompositeOperation = 'source-over'; b.fillStyle = 'rgba(10,6,24,0.28)'; b.fillRect(0, 0, iw, ih);
+      b.globalCompositeOperation = 'destination-in'; b.drawImage(img, 0, 0);
+      var tf = new THREE.CanvasTexture(cv), tb = new THREE.CanvasTexture(bc);
+      [tf, tb].forEach(function (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.premultiplyAlpha = false; });
+      function mat(t) { return new THREE.MeshToonMaterial({ color: 0xaaaaaa, map: t, gradientMap: GRAD, alphaTest: 0.5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: o.glow == null ? 0.62 : o.glow }); }
+      S.gf = geo(pf, false); S.gb = geo(pb, true); S.mf = mat(tf); S.mb = mat(tb); S.ready = true;
+      var cbs = S.cb; S.cb = []; cbs.forEach(function (fn) { fn(S); });
+    };
+    img.src = 'assets/portraits/' + name + '.webp';
+  }
+  /* Corpo da arte: malha inflada presa ao quadril; pernas/saia procedurais embaixo. */
+  function artBody(rig, name, o) {
+    var holder = grp(rig.hips, 0, o.bottom - 0.72, 0);
+    slabBuild(name, o, function (S) {
+      var f = new THREE.Mesh(S.gf, S.mf), b = new THREE.Mesh(S.gb, S.mb); f.castShadow = b.castShadow = true; f.receiveShadow = b.receiveShadow = false;
+      holder.add(f); holder.add(b); outline(holder, o.ol || 0.012);
+    });
+    return holder;
+  }
+  function worldY(rig, y) { return y - 0.72; }
+
+  /* HERÓI — garoto de cabelo castanho, óculos de aviador, túnica azul, pingente rúnico. */
   BUILD.hero = function () {
-    var r = newRig(), hair = 0x84502a, blue = 0x3f74b8;
-    headBase(r);
-    faceDecal(r.head, 'hero');
-    /* cabelo */
-    hairCap(r.head, hair, { fr: 0, len: 0.37 }); hairShell(r.head, hair, 1.1);
-    [-1, 1].forEach(function (s) {
-      var g = grp(r.head, 0, 0, 0, s * 1.5); add(g, cone(0.06, 0.2, 7), M(hair), 0, 0.02, 0.25, { r: [Math.PI - 0.1, 0, s * 0.1] });
-      var g2 = grp(r.head, 0, 0, 0, Math.PI + s * 0.7); add(g2, cone(0.07, 0.22, 7), M(hair), 0, 0.04, 0.24, { r: [Math.PI - 0.3, 0, 0] });
-    });
-    add(r.head, cone(0.03, 0.22, 6), M(hair), 0.03, 0.4, 0.04, { r: [0, 0, -0.55] });
-    /* óculos na testa */
-    var gold = M(0xc8a24a);
-    [-1, 1].forEach(function (s) {
-      var g = grp(r.head, s * 0.115, 0.215, 0.2); g.rotation.set(-0.55, s * 0.3, 0);
-      add(g, tor(0.07, 0.024), gold, 0, 0, 0); add(g, new THREE.CircleGeometry(0.066, 14), B(0x8fd2ff), 0, 0, 0.004, { noOl: true, noShadow: true });
-    });
-    add(r.head, tor(0.285, 0.016, Math.PI * 1.6), M(0x4a3626), 0, 0.17, -0.02, { r: [Math.PI / 2 - 0.35, 0, Math.PI * 1.2], noOl: true });
-    /* corpo */
-    add(r.hips, cyl(0.17, 0.235, 0.6, 18), M(blue), 0, 0.2, 0);
-    add(r.hips, tor(0.155, 0.04), M(0xf2f2f2), 0, 0.52, 0, { r: [Math.PI / 2, 0, 0], s: [1, 1, 1.4] });
-    [-1, 1].forEach(function (s) { add(r.hips, box(0.085, 0.14, 0.02), M(0xf4f4f4), s * 0.06, 0.44, 0.165, { r: [0.1, 0, s * 0.35] }); });
-    add(r.hips, cyl(0.215, 0.222, 0.06, 18), M(0x6b4226), 0, 0.07, 0);
-    add(r.hips, box(0.075, 0.055, 0.02), M(0xc9ced6), 0, 0.07, 0.222);
-    add(r.hips, box(0.13, 0.15, 0.075), M(0x8a6a3a), -0.235, 0.0, 0.04, { r: [0, 0, 0.12] });
-    add(r.hips, new THREE.OctahedronGeometry(0.035), M(0x40f0ff, { emissive: 0x40f0ff, emissiveIntensity: 1 }), 0, 0.33, 0.2, { s: [0.8, 1.4, 0.5], noOl: true });
-    var gl = glow(r.hips, 0x40f0ff, 0.26, 0, 0.33, 0.22);
-    r.ticks.push(function (t) { gl.material.opacity = 0.75 + Math.sin(t * 3) * 0.25; });
-    /* braços e pernas */
-    var A = { ur: 0.062, fr: 0.056, up: blue, fo: 0xf0f0f0, hand: 0x5a3a22, hr: 0.066 };
-    arm(r, -1, A); arm(r, 1, A);
+    var r = newRig(), blue = 0x3f74b8;
+    artBody(r, 'hero', { h: 1.32, bottom: 0.52, back: [[0, '#7a4a28'], [0.33, '#7a4a28'], [0.4, '#3f6cae'], [1, '#3a68a8']] });
+    add(r.hips, cyl(0.245, 0.285, 0.22, 20), M(blue), 0, worldY(r, 0.43), 0);
     leg(r, -1, { pants: 0x4a3a2c, boot: 0x5a3b22 }); leg(r, 1, { pants: 0x4a3a2c, boot: 0x5a3b22 });
-    r.off = { eL: -0.1, eR: -0.1, zL: 0.06, zR: 0.06 };
+    r.off = {};
     return finish(r);
   };
 
-  /* ADA — maga de cabelo lilás, chapéu de bruxa com estrela, casaco azul-marinho, livro dourado. */
+  /* ADA — maga de cabelo lilás, chapéu com estrela, casaco azul-marinho, livro dourado. */
   BUILD.ada = function () {
-    var r = newRig(), hair = 0xa99ae0, navy = 0x2f3480;
-    headBase(r);
-    faceDecal(r.head, 'ada');
-    hairCap(r.head, hair, { fr: 0, len: 0.37 }); hairShell(r.head, hair, 1.1, 2.4);
-    /* cabelo longo atrás + mechas laterais */
-    var back = grp(r.head, 0, 0.02, -0.1); r.sways.push({ g: back, base: 0, k: 0.15 });
-    add(back, sph(0.3, 16, 12), M(hair), 0, -0.25, 0, { s: [1.0, 1.75, 0.62] });
-    [-1, 1].forEach(function (s) { add(r.head, sph(0.1, 10, 8), M(hair), s * 0.245, -0.2, 0.0, { s: [0.55, 2.3, 0.7], r: [0, 0, s * 0.05] }); });
-    /* chapéu */
-    var hat = grp(r.head, 0, 0.19, 0), hc = M(0x373c86);
-    hat.rotation.x = -0.08;
-    add(hat, cyl(0.46, 0.46, 0.03, 26), hc, 0, 0, 0);
-    add(hat, cyl(0.29, 0.31, 0.06, 20), hc, 0, 0.04, 0);
-    add(hat, cone(0.27, 0.5, 18), hc, 0, 0.3, 0);
-    var tip = grp(hat, 0, 0.5, -0.02); tip.rotation.x = -0.7; r.sways.push({ g: tip, base: -0.7, k: 0.3 });
-    add(tip, cone(0.11, 0.3, 12), hc, 0, 0.1, 0);
-    add(hat, tor(0.285, 0.022), M(0xd8b24a), 0, 0.08, 0, { r: [Math.PI / 2, 0, 0], noOl: true });
-    var star = add(tip, new THREE.OctahedronGeometry(0.05), M(0xffd75a, { emissive: 0xffd75a, emissiveIntensity: 0.6 }), 0.0, 0.28, 0.02, { s: [1, 1, 0.4] });
-    /* corpo */
-    add(r.hips, cyl(0.155, 0.185, 0.58, 18), M(0xf5f5ff), 0, 0.22, 0);
-    add(r.hips, cyl(0.2, 0.22, 0.52, 18, true, 0.22 * Math.PI, 1.56 * Math.PI), M(navy, { side: THREE.DoubleSide }), 0, 0.21, 0, { noOl: true });
-    add(r.hips, cyl(0.21, 0.4, 0.62, 24), M(navy), 0, -0.27, 0);
-    add(r.hips, cyl(0.21, 0.255, 0.16, 20, true), M(0xf1f1f8, { side: THREE.DoubleSide }), 0, 0.44, 0, { noOl: true });
-    add(r.hips, cyl(0.19, 0.285, 0.12, 20, true, 0.2 * Math.PI, 1.6 * Math.PI), M(0xf1f1f8, { side: THREE.DoubleSide }), 0, 0.46, 0, { noOl: true });
-    [-1, 1].forEach(function (s) { add(r.hips, cone(0.07, 0.12, 4), M(0x232860), s * 0.07, 0.42, 0.2, { r: [0, 0, -s * Math.PI / 2], s: [1, 1, 0.5] }); add(r.hips, box(0.04, 0.16, 0.015), M(0x232860), s * 0.035, 0.3, 0.205, { r: [0, 0, s * 0.18] }); });
-    add(r.hips, sph(0.035, 8, 6), M(0x232860), 0, 0.42, 0.205);
-    [0.2, 0.06].forEach(function (y) { add(r.hips, sph(0.022, 8, 6), M(0xd6dbe8), 0, y, 0.215 - (y < 0.1 ? 0.0 : 0)); });
-    var A = { ur: 0.065, fr: 0.07, flare: 1.7, up: navy, fo: navy, hand: SKIN, hr: 0.058 };
-    arm(r, -1, A); arm(r, 1, A);
-    /* livro na mão do lado -x */
-    var hand = r.arm[-1].f, book = grp(hand, 0, -0.3, 0.13); book.rotation.set(-0.5, 0, 0);
-    add(book, box(0.3, 0.035, 0.22), M(0xa07a3a), 0, 0, 0);
-    add(book, box(0.28, 0.02, 0.2), M(0xf3e6bb), 0, 0.022, 0, { noOl: true });
-    var bg = glow(book, 0xffd36a, 0.5, 0, 0.1, 0);
-    r.ticks.push(function (t) { bg.material.opacity = 0.7 + Math.sin(t * 2.4) * 0.3; bg.scale.setScalar(0.45 + Math.sin(t * 2.4) * 0.06); });
+    var r = newRig(), navy = 0x2f3480;
+    artBody(r, 'ada', { h: 1.52, bottom: 0.56, back: [[0, '#373c86'], [0.1, '#373c86'], [0.16, '#a99ae0'], [0.7, '#a99ae0'], [0.76, '#2f3480'], [1, '#2f3480']] });
+    add(r.hips, cyl(0.28, 0.4, 0.5, 24), M(navy), 0, worldY(r, 0.33), 0);
     leg(r, -1, { pants: 0x2a2c56, boot: 0x2a2236 }); leg(r, 1, { pants: 0x2a2c56, boot: 0x2a2236 });
-    r.off = { aL: -0.1, eL: -1.15, zL: 0.12, eR: -0.12, zR: 0.07 };
+    r.off = {};
     return finish(r);
   };
 
-  /* LIA — elfa arqueira, cabelo verde-menta em rabo de cavalo, capa verde, aljava e arco. */
+  /* LIA — elfa arqueira, cabelo verde-menta em rabo de cavalo, capa verde, aljava. */
   BUILD.lia = function () {
-    var r = newRig(), hair = 0x7fdcc2, green = 0x4c8c47;
-    headBase(r);
-    faceDecal(r.head, 'lia');
-    hairCap(r.head, hair, { fr: 0, len: 0.37 }); hairShell(r.head, hair, 1.1, 2.3);
-    [-1, 1].forEach(function (s) { add(r.head, sph(0.1, 10, 8), M(hair), s * 0.245, -0.12, 0.03, { s: [0.5, 1.7, 0.7] }); });
-    var back = grp(r.head, 0, 0.0, -0.18); add(back, sph(0.27, 14, 10), M(hair), 0, 0, 0, { s: [1.0, 1.2, 0.6] });
-    var pony = grp(r.head, 0, 0.27, -0.12); pony.rotation.x = 0.0; r.sways.push({ g: pony, base: 0.35, k: 0.5, kz: 0.8 });
-    add(pony, sph(0.12, 12, 8), M(hair), 0, 0.04, 0, { s: [1, 1.15, 1] });
-    add(pony, cone(0.12, 0.62, 12), M(hair), 0, -0.3, -0.1, { r: [Math.PI - 0.25, 0, 0] });
-    add(pony, tor(0.1, 0.02), M(0xd8b24a), 0, -0.02, 0, { r: [Math.PI / 2, 0, 0], noOl: true });
-    [-1, 1].forEach(function (s) { add(r.head, cone(0.06, 0.26, 8), M(0xffcfb4), s * 0.28, 0.02, 0, { r: [0, 0, -s * 1.38] }); });
-    [0.35, -0.1].forEach(function (a, i) { add(r.head, sph(0.05, 8, 6), M(0xd8b24a), 0.17 + i * 0.03, 0.19 - i * 0.02, 0.17, { s: [0.6, 1.5, 0.25], r: [0, 0, -0.9 + a] }); });
-    /* corpo */
-    add(r.hips, cyl(0.16, 0.2, 0.6, 18), M(0xece0c4), 0, 0.2, 0);
-    add(r.hips, cyl(0.19, 0.2, 0.3, 18), M(0x7c5535), 0, 0.17, 0);
-    add(r.hips, cyl(0.2, 0.3, 0.3, 20), M(0xece0c4), 0, -0.14, 0);
-    add(r.hips, cyl(0.22, 0.23, 0.05, 18), M(0x5e3f26), 0, 0.02, 0);
-    add(r.hips, box(0.04, 0.5, 0.012), M(0x5e3f26), 0.02, 0.3, 0.2, { r: [0, 0, -0.6] });
-    var cloak = grp(r.hips, 0, 0.5, 0); r.sways.push({ g: cloak, base: 0.0, k: 0.25 });
-    add(cloak, cyl(0.2, 0.36, 0.78, 22, true, 0.42 * Math.PI, 1.16 * Math.PI), M(green, { side: THREE.DoubleSide }), 0, -0.36, -0.01, { noOl: true });
-    add(cloak, cyl(0.2, 0.26, 0.14, 20, true, 0.12 * Math.PI, 1.76 * Math.PI), M(green, { side: THREE.DoubleSide }), 0, -0.03, 0, { noOl: true });
-    add(cloak, sph(0.2, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), M(green, { side: THREE.DoubleSide }), 0, -0.03, -0.1, { s: [1, 0.9, 0.7], noOl: true });
-    add(r.hips, cyl(0.2, 0.31, 0.24, 22, true, 0.1 * Math.PI, 1.8 * Math.PI), M(green, { side: THREE.DoubleSide }), 0, 0.36, 0.0, { noOl: true });
-    add(r.hips, box(0.09, 0.04, 0.03), M(0x6b4a2a), 0, 0.47, 0.2, { r: [0, 0, 0.12] });
-    /* aljava + flechas + arco nas costas */
-    var qv = grp(r.hips, -0.1, 0.28, -0.24); qv.rotation.set(0.0, 0, 0.35);
-    add(qv, cyl(0.065, 0.055, 0.46, 10), M(0x6b4a2a), 0, 0, 0);
-    [-1, 0, 1].forEach(function (i) { add(qv, cyl(0.009, 0.009, 0.3, 5), M(0xd9c49a), i * 0.025, 0.3, 0); add(qv, box(0.05, 0.1, 0.012), M(0x6bbf6a), i * 0.025, 0.4, 0, { r: [0, i * 0.3, 0] }); });
-    add(r.hips, tor(0.42, 0.012, Math.PI * 0.95), M(0x6b4a2a), 0.12, 0.2, -0.26, { r: [0.0, 0.0, 1.9], noOl: true });
-    var A = { ur: 0.058, fr: 0.055, flare: 1.35, up: 0xece0c4, fo: 0xece0c4, hand: 0x7c5535, hr: 0.058 };
-    arm(r, -1, A); arm(r, 1, A);
+    var r = newRig();
+    artBody(r, 'lia', { h: 1.34, bottom: 0.5, back: [[0, '#76d4ba'], [0.4, '#76d4ba'], [0.46, '#4c8c47'], [0.72, '#4c8c47'], [0.78, '#e0d4b6'], [1, '#e0d4b6']] });
+    add(r.hips, cyl(0.26, 0.33, 0.32, 22), M(0xe0d4b6), 0, worldY(r, 0.35), 0);
     leg(r, -1, { pants: 0x5b4a30, boot: 0x4e6a3a }); leg(r, 1, { pants: 0x5b4a30, boot: 0x4e6a3a });
-    r.off = { eL: -0.12, eR: -0.12, zL: 0.06, zR: 0.06 };
+    r.off = {};
     return finish(r);
   };
 
@@ -366,29 +357,16 @@
 
   /* NUL — figura encapuzada de manto roxo, rosto vazio com olhos magenta, pixels flutuando. */
   BUILD.nul = function () {
-    var r = newRig(), robe = 0x5f40a0, dark = 0x150c26;
+    var r = newRig();
     r.baseY = 0.08;
-    add(r.hips, cyl(0.2, 0.44, 1.2, 22), M(robe), 0, -0.02, 0);
-    add(r.hips, cyl(0.23, 0.28, 0.1, 18), M(0x4a3188), 0, 0.5, 0);
-    add(r.hips, tor(0.12, 0.016), M(0xc4c8e0), 0, 0.5, 0.0, { r: [Math.PI / 2, 0, 0], noOl: true });
-    var hood = grp(r.head, 0, 0.02, 0);
-    add(hood, sph(0.31, 22, 16), M(0x6c4ab4), 0, 0.02, -0.03, { s: [1, 1.12, 1] });
-    add(hood, cone(0.14, 0.3, 10), M(0x6c4ab4), 0, 0.3, -0.16, { r: [-0.9, 0, 0] });
-    add(r.head, sph(1, 20, 14), M(dark), 0, -0.02, 0.15, { s: [0.2, 0.26, 0.13] });
-    add(r.head, tor(0.22, 0.04, Math.PI * 2), M(0x7a58c4), 0, -0.01, 0.2, { s: [0.9, 1.22, 0.8] });
-    ellDecal(r.head, 'nul', [0, -0.02, 0.15], [0.207, 0.267, 0.134], 1.7, Math.PI / 2 - 0.85, 1.7);
-    glow(r.head, 0xff5cf0, 0.5, 0, 0.03, 0.31);
-    var A = { ur: 0.075, fr: 0.08, flare: 1.9, up: robe, fo: 0x553a94, hand: dark, hr: 0.055 };
-    arm(r, -1, A); arm(r, 1, A);
-    r.off = { aL: -0.45, eL: -1.0, zL: 0.1, eR: -0.15, zR: 0.12 };
-    /* pixels em órbita */
+    artBody(r, 'nul', { h: 1.6, bottom: 0.4, back: [[0, '#5a3d98'], [0.6, '#4a3388'], [1, '#241546']] });
+    add(r.hips, cyl(0.3, 0.46, 0.45, 24), M(0x1d1138), 0, worldY(r, 0.22), 0);
     var px = grp(r.root, 0, 0, 0), list = [];
     for (var i = 0; i < 16; i++) { var m = add(px, box(0.06, 0.06, 0.06), B(i % 3 ? 0xff4fe0 : 0x3fe8ff), 0, 0, 0, { noOl: true, noShadow: true }); m.scale.setScalar(0.5 + (i % 4) * 0.35); list.push({ m: m, a: i * 2.4, h: (i % 8) / 8, rr: 0.5 + (i % 3) * 0.12, sp: 0.5 + (i % 5) * 0.12 }); }
     r.ticks.push(function (t, P) {
       r.body.position.y = r.baseY + 0.06 + Math.sin(t * 1.8) * 0.05 + P.bodyY;
-      list.forEach(function (o) { var a = o.a + t * o.sp, hh = ((o.h + t * 0.12 * o.sp) % 1); o.m.position.set(Math.cos(a) * o.rr, 0.15 + hh * 1.7, Math.sin(a) * o.rr); o.m.rotation.set(a, a * 1.3, 0); o.m.material.opacity = 1; });
+      list.forEach(function (o) { var a = o.a + t * o.sp, hh = ((o.h + t * 0.12 * o.sp) % 1); o.m.position.set(Math.cos(a) * o.rr + 0, 0.15 + hh * 1.7, Math.sin(a) * o.rr); o.m.rotation.set(a, a * 1.3, 0); });
     });
-    r.sways.push({ g: hood, base: 0, k: 0.1 });
     return finish(r, 0.012);
   };
 
