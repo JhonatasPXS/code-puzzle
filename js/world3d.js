@@ -79,7 +79,7 @@
 
   /* ---------- Carregamento ---------- */
   var ASSETS = {}, CLIPS = {};
-  var CHARS = { hero: 'Rogue', ada: 'Mage', lia: 'Rogue_Hooded', bit: 'Barbarian', smith: 'Knight', bug: 'Skeleton_Minion', glitch: 'Skeleton_Rogue', fork: 'Skeleton_Rogue', loop: 'Skeleton_Mage', nullptr: 'Skeleton_Warrior' };
+  var CHARS = { smith: 'Knight', bug: 'Skeleton_Minion', glitch: 'Skeleton_Rogue', fork: 'Skeleton_Rogue', loop: 'Skeleton_Mage', nullptr: 'Skeleton_Warrior' };
   function loadAll(onProg) {
     var loader = new THREE.GLTFLoader(); loader.setMeshoptDecoder(THREE.MeshoptDecoder);
     var files = ['env', 'anims'].concat(Object.keys(CHARS).map(function (k) { return CHARS[k]; })).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -123,6 +123,10 @@
   }
   /* Personagem animado (clone com esqueleto próprio). */
   function makeChar(key, h, tint) {
+    if (root.Chars3D && root.Chars3D.has(key)) {       /* personagens gerados por código (js/chars3d.js) */
+      var pc = root.Chars3D.make(key), pw = new THREE.Group(); pc.obj.scale.setScalar(h / CHAR_H); pw.add(pc.obj);
+      return { obj: pw, model: pc.obj, mixer: { update: pc.update }, play: pc.play, speed: pc.speed };
+    }
     var g = ASSETS[CHARS[key]], obj = THREE.SkeletonUtils.clone(g.scene);
     toonify(obj);
     if (tint) obj.traverse(function (o) { if (o.isMesh) { var ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(function (m) { m.emissive = new THREE.Color(tint); m.emissiveIntensity = 0.38; }); } });
@@ -495,7 +499,7 @@
       var gg = glow(0xff9af0, 5); gg.position.y = 2.8;
       g.add(pd); g.add(c2); g.add(gg); it.cr = c2; it.gl = gg; this.crystalIt = it;
     } else if (o.type === 'npc') {
-      var key = o.id === 'ada' ? 'ada' : o.id === 'lia' ? 'lia' : (CHARS[o.id] ? o.id : 'ada');
+      var key = (root.Chars3D && root.Chars3D.has(o.id)) || CHARS[o.id] ? o.id : 'ada';
       var ch = makeChar(key, CHAR_H * 1.02); g.add(ch.obj); this.mixers.push(ch.mixer); ch.play('Idle'); it.ch = ch;
       var nm = textSprite(o.name, { h: 0.42, color: '#ffe08a' }); nm.position.y = 2.35; g.add(nm);
       var mk = textSprite('💬', { h: 0.55 }); mk.position.y = 2.85; g.add(mk); it.mk = mk;
