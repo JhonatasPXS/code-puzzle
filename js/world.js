@@ -180,10 +180,12 @@
     this.load.on('progress', function (p) { txt.setText('Code Quest ' + Math.round(p * 100) + '%'); });
     this.load.image('floor', 'assets/floor.png'); this.load.image('village', 'assets/village.png'); this.load.image('flowers', 'assets/flowers.png');
     var self = this;
+    Object.keys(HD).forEach(function (k) { self.load.image(k, 'assets/env/' + HD[k][0] + '.webp'); });
     Object.keys(CH).forEach(function (k) { self.load.spritesheet('ch_' + k, 'assets/ch_' + k + '.webp', { frameWidth: CH[k].w, frameHeight: CH[k].h }); });
   };
   BootScene.prototype.create = function () {
     var self = this; Object.keys(CH).forEach(function (k) { self.textures.get('ch_' + k).setFilter(Phaser.Textures.FilterMode.LINEAR); });
+    Object.keys(HD).forEach(function (k) { self.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR); });
     makeTextures(this); this.scene.start('World', { region: G.state.region }); };
 
   var WorldScene = function () { Phaser.Scene.call(this, { key: 'World' }); };
@@ -191,7 +193,15 @@
   WorldScene.prototype.constructor = WorldScene;
   WorldScene.prototype.init = function (data) { this.regionId = data.region; this.spawn = data.spawn || null; };
 
-  function S(img) { return img.setScale(PX); }
+  /* Cenário ilustrado (assets/env): chave da textura -> [arquivo, largura no mundo em px]. */
+  var HD = {
+    tree_big0: ['oak', 112], tree_big1: ['pine', 82], tree_med0: ['tree_med', 78], tree_med1: ['tree_med', 72],
+    bush0: ['bush', 40], bush1: ['bush', 34], stump0: ['stump', 44], stump1: ['stump', 38], boulder: ['boulder', 54], rock_node: ['boulder', 40],
+    house_cabin: ['house_red', 132], house_dome: ['house_blue', 124], house_hut0: ['house_red', 100], house_hut1: ['house_blue', 96],
+    cart: ['stall', 86], crates: ['bench', 74], signcross: ['sign', 40], fence: ['fence', 38], crystal: ['crystal', 46],
+    stele_locked: ['stone_locked', 44], stele_ready: ['stone_ready', 44], stele_done: ['stone_done', 45]
+  };
+  function S(img) { var h = HD[img.texture.key]; return img.setScale(h ? h[1] / img.frame.width : PX); }
   /* Personagens ilustrados (texturas em ~2x; escala 0.5 no mundo). */
   var CH = { hero: { w: 114, h: 180 }, lia: { w: 90, h: 162 }, ada: { w: 138, h: 218 }, bit: { w: 120, h: 209 } };
   var CS = 0.5;
@@ -389,6 +399,7 @@
     var o = it.o;
     if (o.kind === 'tree') it.spr.setTexture(alive ? 'tree_med' + (hash(o.x, o.y, 4) > 0.5 ? 1 : 0) : 'stump0');
     else it.spr.setTexture(alive ? 'rock_node' : 'pebbles');
+    S(it.spr);
     it.spr.setOrigin(0.5, 1);
   }
 
@@ -398,8 +409,7 @@
       if (it.o.type !== 'stone') return;
       var i = R.order.indexOf(it.o.id), done = !!St.done[it.o.id], open = i === 0 || !!St.done[R.order[i - 1]];
       var st = done ? 'done' : open ? 'ready' : 'locked';
-      it.spr.setTexture('stele_' + st);
-      it.spr.setTint(st === 'locked' ? 0x9aa0b4 : 0xffffff);
+      S(it.spr.setTexture('stele_' + st));
       it.glow.setVisible(st === 'ready').setTint(0x6fe4ff);
       it.mark.setTexture('mk_' + st).setAlpha(st === 'locked' ? 0.75 : 1);
     });
