@@ -119,6 +119,18 @@
         RUNE.forEach(function (row, y) { for (var x = 0; x < 5; x++) if (row[x] === '#') px(c, col, 5 + x, 10 + y); });
       });
     });
+    /* Marcadores de status dos desafios (desenhados em 32x32, exibidos a 16px no mundo x2). */
+    function badge(key, bg, ring, draw) {
+      cvs(sc, key, 32, 32, function (c) {
+        c.fillStyle = 'rgba(20,12,30,.55)'; c.beginPath(); c.arc(16, 17, 14, 0, 7); c.fill();
+        c.fillStyle = bg; c.beginPath(); c.arc(16, 15, 13, 0, 7); c.fill();
+        c.lineWidth = 2.5; c.strokeStyle = ring; c.stroke();
+        c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; draw(c);
+      });
+    }
+    badge('mk_locked', '#4b5168', '#2a2e3d', function (c) { c.lineWidth = 2.6; c.beginPath(); c.arc(16, 12, 4.2, Math.PI, 0); c.stroke(); c.fillRect(10, 12, 12, 9); c.fillStyle = '#4b5168'; c.fillRect(15, 15, 2, 3); });
+    badge('mk_ready', '#ffb020', '#8a4b00', function (c) { c.lineWidth = 3.6; c.beginPath(); c.moveTo(16, 8); c.lineTo(16, 17); c.stroke(); c.beginPath(); c.arc(16, 22, 2, 0, 7); c.fill(); });
+    badge('mk_done', '#2fbf5a', '#145c2a', function (c) { c.lineWidth = 3.6; c.beginPath(); c.moveTo(10, 15); c.lineTo(14.5, 19.5); c.lineTo(22.5, 10.5); c.stroke(); });
     /* Cristal Raiz */
     cvs(sc, 'crystal', 24, 36, function (c) {
       c.fillStyle = OUT; c.beginPath(); c.moveTo(12, 0); c.lineTo(22, 12); c.lineTo(18, 30); c.lineTo(12, 35); c.lineTo(6, 30); c.lineTo(2, 12); c.closePath(); c.fill();
@@ -333,8 +345,12 @@
     else if (o.type === 'stone') {
       shadow(1.2);
       spr = this.add.image(cx, by, 'stele_locked');
-      it.glow = this.add.image(cx, by - 28, 'glow').setScale(1.4).setBlendMode(Phaser.BlendModes.ADD).setDepth(d + 1).setVisible(false);
-      this.tweens.add({ targets: it.glow, alpha: { from: 0.35, to: 0.85 }, scale: { from: 1.2, to: 1.7 }, yoyo: true, repeat: -1, duration: 1100, ease: 'Sine.easeInOut' });
+      it.glow = this.add.image(cx, by - 22, 'glow').setScale(0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(d + 1).setVisible(false).setAlpha(0.25);
+      this.tweens.add({ targets: it.glow, alpha: { from: 0.12, to: 0.32 }, yoyo: true, repeat: -1, duration: 1400, ease: 'Sine.easeInOut' });
+      /* Marcador de status acima da pedra: cadeado / ! / check. */
+      it.mark = this.add.image(cx, by - 74, 'mk_locked').setScale(PX * 0.5).setDepth(9400);
+      it.markY = by - 74;
+      this.tweens.add({ targets: it.mark, y: by - 79, yoyo: true, repeat: -1, duration: 700 + Math.random() * 200, ease: 'Sine.easeInOut' });
     }
     else if (o.type === 'crystal') {
       shadow(1.6);
@@ -342,7 +358,7 @@
       it.glow = this.add.image(cx, by - 40, 'glow').setScale(2.6).setBlendMode(Phaser.BlendModes.ADD).setDepth(d + 1).setTint(0xd98cff);
       this.crystalIt = it;
       this.tweens.add({ targets: spr, y: spr.y - 4, yoyo: true, repeat: -1, duration: 1500, ease: 'Sine.easeInOut' });
-      this.tweens.add({ targets: it.glow, alpha: { from: 0.3, to: 0.8 }, yoyo: true, repeat: -1, duration: 1200, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: it.glow, alpha: { from: 0.18, to: 0.45 }, yoyo: true, repeat: -1, duration: 1200, ease: 'Sine.easeInOut' });
     }
     else if (o.type === 'shop') {
       shadow(1.3); spr = this.add.image(cx, by, 'cart');
@@ -381,8 +397,11 @@
     this.its.forEach(function (it) {
       if (it.o.type !== 'stone') return;
       var i = R.order.indexOf(it.o.id), done = !!St.done[it.o.id], open = i === 0 || !!St.done[R.order[i - 1]];
-      it.spr.setTexture('stele_' + (done ? 'done' : open ? 'ready' : 'locked'));
-      it.glow.setVisible(open).setTint(done ? 0x8cf26b : 0x6fe4ff);
+      var st = done ? 'done' : open ? 'ready' : 'locked';
+      it.spr.setTexture('stele_' + st);
+      it.spr.setTint(st === 'locked' ? 0x9aa0b4 : 0xffffff);
+      it.glow.setVisible(st === 'ready').setTint(0x6fe4ff);
+      it.mark.setTexture('mk_' + st).setAlpha(st === 'locked' ? 0.75 : 1);
     });
   };
   WorldScene.prototype.refreshCrystal = function () {
