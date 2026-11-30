@@ -351,11 +351,59 @@
 
       var ta = el('textarea', { class: 'code', spellcheck: 'false', autocapitalize: 'none', autocomplete: 'off', autocorrect: 'off', placeholder: t('placeholder') });
       ta.value = s.code[id] || pick(ch.starter);
+      /* Editor amigável no celular: recuo automático, Tab/Shift-Tab, barra de teclas e ajuste de recuo. */
+      function ins(txt, back) {
+        var a = ta.selectionStart, b = ta.selectionEnd;
+        ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b);
+        ta.selectionStart = ta.selectionEnd = a + txt.length - (back || 0);
+        s.code[id] = ta.value; ta.focus();
+      }
+      function lineStart(pos) { return ta.value.lastIndexOf('\n', pos - 1) + 1; }
+      function newline() {
+        var a = ta.selectionStart, ls = lineStart(a), line = ta.value.slice(ls, a);
+        var ind = (line.match(/^ */) || [''])[0];
+        if (/:\s*(#.*)?$/.test(line)) ind += '    ';
+        else if (/^\s*(return|pass|break|continue)\b/.test(line)) ind = ind.slice(0, Math.max(0, ind.length - 4));
+        ins('\n' + ind);
+      }
+      function shiftLines(dir) {
+        var a = ta.selectionStart, b = ta.selectionEnd, ls = lineStart(a), le = ta.value.indexOf('\n', b); if (le < 0) le = ta.value.length;
+        var lines = ta.value.slice(ls, le).split('\n'), da = 0, total = 0;
+        lines = lines.map(function (l, i) {
+          if (dir > 0) { if (i === 0) da = 4; total += 4; return '    ' + l; }
+          var n = Math.min(4, (l.match(/^ */) || [''])[0].length); if (i === 0) da = -n; total -= n; return l.slice(n);
+        });
+        ta.value = ta.value.slice(0, ls) + lines.join('\n') + ta.value.slice(le);
+        ta.selectionStart = Math.max(ls, a + da); ta.selectionEnd = Math.max(ls, b + total);
+        s.code[id] = ta.value; ta.focus();
+      }
+      function fixIndent() {
+        ta.value = ta.value.replace(/\t/g, '    ').split('\n').map(function (l) {
+          var n = (l.match(/^ */) || [''])[0].length; return ' '.repeat(Math.round(n / 4) * 4) + l.slice(n);
+        }).join('\n');
+        s.code[id] = ta.value; UI.toast('⇆ ' + t('indentFixed'));
+      }
       ta.addEventListener('keydown', function (e) {
-        if (e.key === 'Tab') { e.preventDefault(); var a = ta.selectionStart; ta.value = ta.value.slice(0, a) + '    ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = a + 4; }
+        if (e.key === 'Tab') { e.preventDefault(); if (e.shiftKey || ta.selectionStart !== ta.selectionEnd) shiftLines(e.shiftKey ? -1 : 1); else ins('    '); }
+        else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); newline(); }
+      });
+      /* Teclados virtuais (Android) mandam a quebra de linha como beforeinput. */
+      ta.addEventListener('beforeinput', function (e) {
+        if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); newline(); }
       });
       ta.addEventListener('input', function () { s.code[id] = ta.value; });
       box.appendChild(ta);
+      var keys = el('div', { class: 'codekeys' });
+      [['⇥', function () { if (ta.selectionStart !== ta.selectionEnd) shiftLines(1); else ins('    '); }], ['⇤', function () { shiftLines(-1); }],
+       [':', function () { ins(':'); }], ['( )', function () { ins('()', 1); }], ['" "', function () { ins('""', 1); }], ['[ ]', function () { ins('[]', 1); }],
+       ['=', function () { ins(' = '); }], ['==', function () { ins(' == '); }], ['↵', newline], ['⇆ ' + t('fixIndent'), fixIndent]
+      ].forEach(function (k) {
+        var b = el('button', { type: 'button', text: k[0] });
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function (e) { e.preventDefault(); k[1](); });
+        keys.appendChild(b);
+      });
+      box.appendChild(keys);
 
       var out = el('pre', { class: 'out', text: '' }), res = el('div', { class: 'res' }), hintBox = el('div', { class: 'muted' });
       var runBtn = el('button', { class: 'primary big', text: '▶ ' + t('run') });
@@ -390,7 +438,7 @@
             res.className = 'res bad'; res.textContent = '✗ ' + t('failed');
             var ul = el('ul');
             r.fails.forEach(function (f) {
-              var m = f.kind === 'error' ? t('errorLine', { e: f.error })
+              var m = f.kind === 'error' ? t('errorLine', { e: f.error }) + (/Indentation|unindent|indent/i.test(f.error) ? '\n💡 ' + t('indentTip') : /SyntaxError/.test(f.error) ? '\n💡 ' + t('syntaxTip') : '')
                 : f.kind === 'require' ? pick(f.msg)
                 : f.kind === 'stdout' ? t('gotExpected', { got: f.got || t('noOutput'), expect: f.expect })
                 : f.error ? t('caseErr', { call: f.call, e: f.error }) : t('caseFail', { call: f.call, got: f.got, expect: f.expect });
