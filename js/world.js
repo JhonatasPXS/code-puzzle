@@ -20,6 +20,8 @@
       document.getElementById('hudCoins').textContent = '🪙 ' + (s.inv.coins || 0) + '  🪵 ' + (s.inv.wood || 0) + '  🪨 ' + (s.inv.stone || 0) + '  💎 ' + (s.inv.crystal || 0);
       document.getElementById('hudRegion').textContent = pick(C.REGIONS[s.region].name);
       document.getElementById('xpfill').style.width = lp.pct + '%';
+      var stt = State.stats(s), hpN = State.hp(s), hpEl = document.getElementById('hudHp');
+      if (hpEl) { hpEl.textContent = '❤️ ' + hpN + '/' + stt.maxHp; hpEl.className = 'pill' + (hpN / stt.maxHp < 0.3 ? ' low' : ''); }
       if (G.world && G.world.sys && G.world.sys.isActive()) { G.world.updateAct(true); G.world.refreshCrystal(); }
     },
     refreshPlayer: function () { if (G.world && G.world.avatar) G.world.setGear(); },
@@ -249,7 +251,7 @@
   BootScene.prototype.create = function () {
     var self = this; Object.keys(CH).forEach(function (k) { self.textures.get('ch_' + k).setFilter(Phaser.Textures.FilterMode.LINEAR); });
     Object.keys(HD).forEach(function (k) { self.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR); });
-    makeTextures(this); this.scene.start('World', { region: G.state.region }); };
+    makeTextures(this); Enemies.textures(this); this.scene.start('World', { region: G.state.region }); };
 
   var WorldScene = function () { Phaser.Scene.call(this, { key: 'World' }); };
   WorldScene.prototype = Object.create(Phaser.Scene.prototype);
@@ -333,6 +335,7 @@
     (R.props || []).forEach(function (p) { S(self.add.image(p.x * TILE + 16, (p.y + 1) * TILE, p.kind).setOrigin(0.5, 1)).setDepth((p.y + 1) * TILE); });
 
     R.objects.forEach(function (o) { self.makeObject(o); });
+    this.spawnEnemies();
     this.refreshStones(); this.refreshCrystal();
 
     /* Jogador: contêiner com corpo + equipamentos. */
@@ -511,6 +514,7 @@
     this.body.y = lift; this.hat.y = lift; this.cape.y = lift * 0.6; this.boots.y = lift * 0.4; this.pickSpr.y = lift;
     if (this.dir === 'up') this.avatar.bringToTop(this.cape); else this.avatar.sendToBack(this.cape);
     p.setDepth(p.y);
+    this.updateEnemies(time, dt);
     /* Bússola: seta girando ao redor do jogador apontando a próxima pedra disponível. */
     if (St.buff.compassUntil > Date.now()) {
       var tgt = null, best = 1e9, self2 = this;
@@ -645,8 +649,75 @@
     }
   };
 
+
+  /* ---------- Inimigos no mapa ---------- */
+  WorldScene.prototype.spawnEnemies = function () {
+    var self = this, M = this.map, R = this.R, st = R.start, used = {};
+    this.foes = [];
+    var cells = [];
+    for (var y = 1; y < M.H - 1; y++) for (var x = 1; x < M.W - 1; x++) {
+      if (M.solid[y][x] || M.g[y][x] !== 'g') continue;
+      if (Math.hypot(x - st.x, y - st.y) < 9) continue;
+      var nearObj = R.objects.some(function (o) { return Math.hypot(o.x - x, o.y - y) < 3; });
+      if (!nearObj) cells.push([x, y]);
+    }
+    (R.enemies || []).forEach(function (spec) {
+      for (var i = 0; i < spec.n && cells.length; i++) {
+        var k = Math.floor(Math.random() * cells.length), c = cells.splice(k, 1)[0];
+        var px = c[0] * TILE + 16, py = c[1] * TILE + 28;
+        var sh = self.add.image(px, py - 2, 'shadow').setScale(PX * 1.2, PX).setDepth(1);
+        var sp = self.add.image(px, py, 'en_' + spec.kind + '0').setOrigin(0.5, 1).setScale(0.34);
+        self.foes.push({ kind: spec.kind, spr: sp, sh: sh, home: { x: px, y: py }, tgt: null, ph: Math.random() * 6, alive: true, stunUntil: 0, respawnAt: 0 });
+      }
+    });
+    this.battleCd = Date.now() + 2500; this.regenAt = 0;
+  };
+  WorldScene.prototype.updateEnemies = function (time, dt) {
+    var self = this, p = this.player, St = G.state, now = Date.now(), open = UI.isOpen();
+    /* regeneração lenta fora de batalha */
+    if (!open && time > this.regenAt) { this.regenAt = time + 3000; var mx = State.stats(St).maxHp; if (State.hp(St) < mx) { St.hp++; G.refreshHud(); } }
+    (this.foes || []).forEach(function (f) {
+      if (!f.alive) { if (now >= f.respawnAt) { f.alive = true; f.spr.setPosition(f.home.x, f.home.y).setVisible(true).setAlpha(0); f.sh.setVisible(true); self.tweens.add({ targets: f.spr, alpha: 1, duration: 600 }); } else return; }
+      var E = C.ENEMIES[f.kind], sp = f.spr, dx = p.x - sp.x, dy = p.y - sp.y, d = Math.hypot(dx, dy);
+      sp.setTexture('en_' + f.kind + (Math.floor(time / 380 + f.ph) % 2));
+      if (!open && now > f.stunUntil) {
+        var vx = 0, vy = 0, spd = E.speed;
+        if (d < 150) { vx = dx / d; vy = dy / d; spd *= 1.25; }
+        else {
+          if (!f.tgt || Math.hypot(f.tgt.x - sp.x, f.tgt.y - sp.y) < 6 || Math.random() < 0.004) f.tgt = { x: f.home.x + (Math.random() - 0.5) * 160, y: f.home.y + (Math.random() - 0.5) * 120 };
+          var tx = f.tgt.x - sp.x, ty = f.tgt.y - sp.y, td = Math.hypot(tx, ty) || 1; vx = tx / td; vy = ty / td; spd *= 0.5;
+        }
+        var nx = sp.x + vx * spd * dt / 1000, ny = sp.y + vy * spd * dt / 1000;
+        if (!self.blocked(nx, sp.y)) sp.x = nx; else f.tgt = null;
+        if (!self.blocked(sp.x, ny)) sp.y = ny; else f.tgt = null;
+        sp.setFlipX(vx > 0);
+        if (d < 26 && now > self.battleCd) self.startBattle(f);
+      }
+      sp.setDepth(sp.y); f.sh.setPosition(sp.x, sp.y - 2);
+    });
+  };
+  WorldScene.prototype.startBattle = function (f) {
+    var self = this, St = G.state; this.battleCd = Date.now() + 99999;
+    this.cameras.main.shake(180, 0.006); if (root.buzz) root.buzz([30, 30, 60]);
+    Battle.start(f.kind, this.R, function (res) {
+      self.battleCd = Date.now() + 2000;
+      if (res === 'win') { f.alive = false; f.respawnAt = Date.now() + 90000; f.spr.setVisible(false); f.sh.setVisible(false); }
+      else if (res === 'flee') {
+        f.stunUntil = Date.now() + 4000;
+        var a = Math.atan2(self.player.y - f.spr.y, self.player.x - f.spr.x);
+        var nx = self.player.x + Math.cos(a) * 40, ny = self.player.y + Math.sin(a) * 40;
+        if (!self.blocked(nx, ny)) self.player.setPosition(nx, ny);
+      } else if (res === 'lose') {
+        var s0 = self.R.start; St.pos = null; G.saveNow();
+        UI.toast('💫 ' + t('rescued'));
+        self.scene.restart({ region: self.R.id, spawn: { px: s0.x * TILE + 16, py: s0.y * TILE + 28 } });
+      }
+      G.refreshHud();
+    });
+  };
   WorldScene.prototype.talk = function (o) {
-    var St = G.state, R = this.R, intro = o.id + '_intro';
+    var St = G.state, R = this.R, intro = o.id + '_intro', mx = State.stats(St).maxHp;
+    if (State.hp(St) < mx) { St.hp = mx; UI.toast('❤️ ' + t('healed', { n: o.name })); G.refreshHud(); }
     if (!St.seen[intro]) { St.seen[intro] = true; UI.dialog(o.name, C.DIALOG[intro], null, o.id); return; }
     var next = R.order.filter(function (id) { return !St.done[id]; })[0];
     var tipKey = o.id + (next ? 'Tip' : 'All'), pg = both(tipKey, { n: R.order.indexOf(next) + 1 }); pg.who = o.id;

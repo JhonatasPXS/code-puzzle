@@ -185,7 +185,7 @@
       Object.keys(C.CONSUM).forEach(function (k) {
         var have = s.items[k] || 0; if (!have) return; anyI = true; var c2 = C.CONSUM[k];
         var use = el('button', { class: 'primary', text: t('use'), onclick: function () {
-          s.items[k]--; if (k === 'focus') s.buff.focus = 1; if (k === 'clover') s.buff.clover += 5; if (k === 'compass') s.buff.compassUntil = Math.max(Date.now(), s.buff.compassUntil) + 180000;
+          if (k === 'bomb') { UI.toast(t('battleOnly')); return; } if (k === 'potion') { var mh = State.stats(s).maxHp; if (State.hp(s) >= mh) { UI.toast(t('fullHp')); return; } s.hp = Math.min(mh, s.hp + Math.ceil(mh / 2)); G.refreshHud(); } s.items[k]--; if (k === 'focus') s.buff.focus = 1; if (k === 'clover') s.buff.clover += 5; if (k === 'compass') s.buff.compassUntil = Math.max(Date.now(), s.buff.compassUntil) + 180000;
           buzzUI(); UI.toast(c2.icon + ' ' + t('used')); G.saveNow(); UI.bag();
         } });
         box.appendChild(el('div', { class: 'card shopitem' }, [el('div', { class: 'ico', text: c2.icon }), el('div', { class: 'info' }, [
@@ -405,5 +405,6 @@
     }
   };
 
+  UI.el = el; UI.itemTxt = itemTxt;
   root.UI = UI;
 })(window);

@@ -7,11 +7,16 @@
     coins:   { icon: '🪙', name: T('Moedas', 'Coins') },
     wood:    { icon: '🪵', name: T('Madeira', 'Wood') },
     stone:   { icon: '🪨', name: T('Pedra', 'Stone') },
-    crystal: { icon: '💎', name: T('Cristal de Código', 'Code Crystal') }
+    crystal: { icon: '💎', name: T('Cristal de Código', 'Code Crystal') },
+    shard:   { icon: '🧩', name: T('Fragmento de Bug', 'Bug Shard') }
   };
 
   /* Equipamentos com 3 níveis. v = valor do efeito em cada nível; lvl = nível do jogador exigido. */
   var GEAR = {
+    sword:   { icon: '🗡️', at: 'craft', name: T('Espada de Sintaxe', 'Syntax Sword'), desc: T('+{v} de ataque', '+{v} attack'),
+               tiers: [{ v: 4, cost: { wood: 6, stone: 4, shard: 3 } }, { v: 9, lvl: 3, cost: { wood: 12, stone: 10, shard: 8, crystal: 1 } }, { v: 16, lvl: 5, cost: { wood: 20, stone: 20, shard: 16, crystal: 3 } }] },
+    armor:   { icon: '🛡️', at: 'craft', name: T('Armadura de Escopo', 'Scope Armor'), desc: T('+{v} de defesa e +{v}0 de vida', '+{v} defense and +{v}0 HP'),
+               tiers: [{ v: 1, cost: { wood: 8, stone: 6, shard: 3 } }, { v: 3, lvl: 3, cost: { stone: 16, shard: 8, crystal: 1 } }, { v: 5, lvl: 5, cost: { stone: 30, shard: 16, crystal: 3 } }] },
     boots:   { icon: '👢', at: 'craft', name: T('Botas Velozes', 'Swift Boots'), desc: T('+{v}% de velocidade', '+{v}% speed'),
                tiers: [{ v: 15, cost: { wood: 5, stone: 3 } }, { v: 30, lvl: 3, cost: { wood: 14, stone: 10, crystal: 1 } }, { v: 45, lvl: 5, cost: { wood: 30, stone: 22, crystal: 3 } }] },
     pick:    { icon: '⛏️', at: 'craft', name: T('Picareta', 'Pickaxe'), desc: T('+{v} pedra por coleta', '+{v} stone per gather'),
@@ -29,12 +34,57 @@
   };
   /* Consumíveis (empilháveis). */
   var CONSUM = {
+    potion:  { icon: '❤️', cost: { coins: 20 }, battle: true, name: T('Poção de Vida', 'Health Potion'), desc: T('Recupera metade da sua vida.', 'Restores half of your HP.') },
+    bomb:    { icon: '💣', cost: { coins: 30 }, battle: true, name: T('Bomba de Exceção', 'Exception Bomb'), desc: T('Em batalha: 30 de dano, ignora defesa.', 'In battle: 30 damage, ignores defense.') },
     focus:   { icon: '⚡', cost: { coins: 35 }, name: T('Poção de Foco', 'Focus Potion'), desc: T('O próximo desafio concluído dá XP em dobro.', 'Your next completed challenge gives double XP.') },
     clover:  { icon: '🍀', cost: { coins: 25 }, name: T('Trevo da Sorte', 'Lucky Clover'), desc: T('As próximas 5 coletas rendem o dobro.', 'Your next 5 gathers yield double.') },
     compass: { icon: '🧭', cost: { coins: 15 }, name: T('Bússola Rúnica', 'Rune Compass'), desc: T('Por 3 minutos, uma seta aponta para a próxima pedra.', 'For 3 minutes, an arrow points to the next stone.') }
   };
   /* Preço de venda base (moedas por unidade). */
-  var SELL = { wood: 1, stone: 1, crystal: 8 };
+  var SELL = { wood: 1, stone: 1, crystal: 8, shard: 3 };
+
+  /* ---------- Inimigos ---------- */
+  var ENEMIES = {
+    bug:     { name: T('Bug', 'Bug'), hp: 18, atk: 5, def: 0, xp: 8, coins: 4, speed: 34, drops: { shard: [1, 2], wood: [0, 2] },
+               taunt: T('Um Bug pula do mato! Ele troca seus = por ==.', 'A Bug jumps out! It swaps your = for ==.') },
+    glitch:  { name: T('Glitch', 'Glitch'), hp: 30, atk: 7, def: 1, xp: 14, coins: 7, speed: 42, drops: { shard: [1, 3], stone: [0, 2] },
+               taunt: T('Um Glitch pisca na sua frente, embaralhando pixels.', 'A Glitch flickers in front of you, scrambling pixels.') },
+    loop:    { name: T('Loop Infinito', 'Infinite Loop'), hp: 48, atk: 10, def: 3, xp: 22, coins: 10, speed: 40, drops: { shard: [2, 3], crystal: [0, 1] },
+               taunt: T('O Loop Infinito gira sem parar... falta uma condição de saída!', 'The Infinite Loop spins forever... it lacks an exit condition!') },
+    nullptr: { name: T('NullPointer', 'NullPointer'), hp: 70, atk: 13, def: 5, xp: 34, coins: 15, speed: 46, drops: { shard: [2, 4], crystal: [0, 1] },
+               taunt: T('Um NullPointer surge do vazio. Servo do Null!', 'A NullPointer rises from the void. Servant of Null!') }
+  };
+
+  /* ---------- Perguntas rápidas de código (ataque especial) ---------- */
+  var Q = function (d, q, code, opts, a) { return { d: d, q: q, code: code, opts: opts, a: a }; };
+  var WHAT = T('O que aparece na tela?', 'What is printed?');
+  var CODEQ = [
+    Q(1, WHAT, 'print(2 + 3 * 2)', ['8', '10', '7', '12'], 0),
+    Q(1, WHAT, 'x = 5\nx = x + 1\nprint(x)', ['5', '6', 'x + 1', '51'], 1),
+    Q(1, WHAT, 'print(len("bug"))', ['2', '3', '4', 'bug'], 1),
+    Q(1, WHAT, 'print("ha" * 3)', ['ha3', 'hahaha', '6', 'erro'], 1),
+    Q(1, WHAT, 'print(10 // 3)', ['3.33', '3', '1', '4'], 1),
+    Q(1, WHAT, 'print(10 % 3)', ['1', '3', '0', '3.3'], 0),
+    Q(1, WHAT, 'print(type(3.0))', ["<class 'int'>", "<class 'float'>", "<class 'str'>", "<class 'bool'>"], 1),
+    Q(1, WHAT, 'print(5 > 3 and 2 > 4)', ['True', 'False', 'None', 'erro'], 1),
+    Q(1, WHAT, 'print(not True)', ['True', 'False', 'not True', '0'], 1),
+    Q(1, WHAT, 'print("Oi" + "!")', ['Oi !', 'Oi!', '"Oi!"', 'erro'], 1),
+    Q(2, T('Quantas vezes "bip" aparece?', 'How many times is "bip" printed?'), 'for i in range(3):\n    print("bip")', ['2', '3', '4', '1'], 1),
+    Q(2, WHAT, 'print(list(range(2, 5)))', ['[2, 3, 4, 5]', '[2, 3, 4]', '[3, 4, 5]', '[2, 5]'], 1),
+    Q(2, WHAT, 'print([1, 2, 3][-1])', ['1', '3', '-1', 'erro'], 1),
+    Q(2, WHAT, 'print(len([0] * 4))', ['1', '4', '0', '[0, 0, 0, 0]'], 1),
+    Q(2, T('Qual o valor final de x?', 'What is the final value of x?'), 'x = 0\nwhile x < 3:\n    x += 1', ['2', '3', '4', 'loop infinito'], 1),
+    Q(2, WHAT, 'print("python"[0:2])', ['pyt', 'py', 'p', 'yt'], 1),
+    Q(2, WHAT, 'n = 7\nif n % 2 == 0:\n    print("par")\nelse:\n    print("impar")', ['par', 'impar', '7', 'nada'], 1),
+    Q(2, WHAT, 'print(sum([1, 2, 3]))', ['6', '123', '[1, 2, 3]', '3'], 0),
+    Q(3, WHAT, 'def f(n):\n    return n * 2\nprint(f(f(3)))', ['6', '12', '9', '18'], 1),
+    Q(3, WHAT, 'd = {"a": 1, "b": 2}\nprint(d["b"])', ['1', '2', 'b', 'erro'], 1),
+    Q(3, WHAT, 'print([x * x for x in range(4)])', ['[1, 4, 9, 16]', '[0, 1, 4, 9]', '[0, 1, 2, 3]', '[0, 2, 4, 6]'], 1),
+    Q(3, WHAT, 'print("a,b,c".split(","))', ["['a', 'b', 'c']", "['a,b,c']", 'a b c', "('a', 'b', 'c')"], 0),
+    Q(3, WHAT, 'print(max([3, 9, 2]))', ['3', '9', '2', '[9]'], 1),
+    Q(3, WHAT, 'def g():\n    pass\nprint(g())', ['pass', 'None', '0', 'erro'], 1),
+    Q(3, WHAT, 'print(bool(""))', ['True', 'False', '""', 'None'], 1)
+  ];
   /* Falas do Bit. */
   var BIT_LINES = [
     T('Bip! Ferramenta boa = menos tempo coletando, mais tempo programando.', 'Beep! Good tools = less gathering, more coding.'),
@@ -353,7 +403,8 @@
   var N = function (kind, x, y) { return { type: 'node', kind: kind, x: x, y: y }; };
   var REGIONS = {
     vila: {
-      id: 'vila', name: T('Vila Byte', 'Byte Village'), theme: 'meadow', w: 46, h: 34, seed: 7, forest: 0.5,
+      id: 'vila', name: T('Vila Byte', 'Byte Village'), theme: 'meadow', w: 46, h: 34, seed: 7, forest: 0.5, qd: 1,
+      enemies: [{ kind: 'bug', n: 5 }, { kind: 'glitch', n: 3 }],
       start: { x: 4, y: 17 },
       river: { x0: 38, amp: 1.5, per: 6, w: 2 }, bridge: { y1: 17, y2: 18 },
       ponds: [{ x: 10, y: 29, rx: 5, ry: 3 }, { x: 33, y: 8, rx: 3, ry: 2 }, { x: 31, y: 29, rx: 4, ry: 3 }],
@@ -391,7 +442,8 @@
       ]
     },
     floresta: {
-      id: 'floresta', name: T('Floresta Lógica', 'Logic Forest'), theme: 'forest', w: 46, h: 34, seed: 21, forest: 0.8,
+      id: 'floresta', name: T('Floresta Lógica', 'Logic Forest'), theme: 'forest', w: 46, h: 34, seed: 21, forest: 0.8, qd: 2,
+      enemies: [{ kind: 'glitch', n: 3 }, { kind: 'loop', n: 4 }, { kind: 'nullptr', n: 2 }],
       start: { x: 2, y: 17 },
       ponds: [{ x: 22, y: 6, rx: 4, ry: 2 }, { x: 14, y: 28, rx: 4, ry: 3 }],
       plazas: [{ x: 20, y: 15, w: 5, h: 4 }],
@@ -473,6 +525,6 @@
   };
 
   var NAMES = { ada: T('Ada', 'Ada'), lia: T('Lia', 'Lia'), bit: T('Bit', 'Bit'), hero: T('Você', 'You'), nul: T('Null', 'Null'), narr: T('', '') };
-  var api = { AFTER: AFTER, NAMES: NAMES, ITEMS: ITEMS, GEAR: GEAR, CONSUM: CONSUM, SELL: SELL, BIT_LINES: BIT_LINES, TITLES: TITLES, CH: CH, REGIONS: REGIONS, DIALOG: DIALOG };
+  var api = { ENEMIES: ENEMIES, CODEQ: CODEQ, AFTER: AFTER, NAMES: NAMES, ITEMS: ITEMS, GEAR: GEAR, CONSUM: CONSUM, SELL: SELL, BIT_LINES: BIT_LINES, TITLES: TITLES, CH: CH, REGIONS: REGIONS, DIALOG: DIALOG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Content = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -132,3 +132,29 @@ canvas.bigmap { width: 100%; height: auto; image-rendering: pixelated; border-ra
 .sellbtns { display: flex; gap: 6px; } .sellbtns button { min-width: 48px; }
 .small { font-size: 13px; } .warn { color: #ffb020; }
 .buffs { border-color: #ffc94d; color: #ffe08a; }
+
+/* Batalha */
+.battle .foe { text-align: center; background: radial-gradient(ellipse at 50% 80%, #2a3f2a, #10182c 70%); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px 4px; }
+.battle .foe .row { text-align: left; }
+.foeimg { width: 150px; height: 150px; margin-top: 2px; animation: bob 1.2s ease-in-out infinite; }
+.foeimg.gone { animation: vanish .5s forwards; }
+@keyframes bob { 50% { transform: translateY(-6px) scaleY(1.03); } }
+@keyframes vanish { to { opacity: 0; transform: scale(.4) rotate(20deg); } }
+.hit { animation: hit .35s; }
+@keyframes hit { 20% { transform: translateX(-6px); filter: brightness(2) saturate(.3); } 40% { transform: translateX(6px); } 60% { transform: translateX(-3px); } }
+.bar.hp { height: 10px; background: #2a1420; border-radius: 6px; overflow: hidden; margin: 4px 0; }
+.bar.hp i { display: block; height: 100%; background: linear-gradient(90deg, #3ddc84, #8cf26b); transition: width .35s; }
+.bar.hp.foebar i { background: linear-gradient(90deg, #ff5a6e, #ff9a5a); }
+.bar.hp i.low { background: linear-gradient(90deg, #ff3b3b, #ff8a3b); }
+.blog { min-height: 66px; font-size: 14px; margin: 6px 2px; }
+.blog div { padding: 1px 0; } .blog div:first-child { font-weight: 700; }
+.blog .good { color: #8cf26b; } .blog .bad { color: #ff8a8a; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.acts > .qbox, .acts > .reward, .acts > button.big, .acts > .qopts { grid-column: 1 / -1; }
+.qcode { background: #070d1c; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 4px 0; font-size: 15px; white-space: pre; overflow-x: auto; color: #b8f7ff; }
+.qopts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.qopts .opt { font-family: monospace; font-size: 14px; }
+.qopts .right { background: #1f7a3f !important; color: #fff; } .qopts .wrong { background: #8a2232 !important; color: #fff; }
+.reward.bad { color: #ffb3b3; }
+#hudHp.low { color: #ff8a8a; animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .55; } }

@@ -17,9 +17,9 @@
   function newState() {
     return {
       v: 1, region: 'vila', pos: null, xp: 0,
-      inv: { coins: 0, wood: 0, stone: 0, crystal: 0 },
-      gear: { boots: 0, pick: 0, axe: 0, lantern: 0, hat: 0, cape: 0, purse: 0 },
-      items: { focus: 0, clover: 0, compass: 0 }, buff: { focus: 0, clover: 0, compassUntil: 0 },
+      inv: { coins: 0, wood: 0, stone: 0, crystal: 0, shard: 0 }, hp: -1, kills: {},
+      gear: { sword: 0, armor: 0, boots: 0, pick: 0, axe: 0, lantern: 0, hat: 0, cape: 0, purse: 0 },
+      items: { potion: 0, bomb: 0, focus: 0, clover: 0, compass: 0 }, buff: { focus: 0, clover: 0, compassUntil: 0 },
       done: {}, seen: {}, bridge: {}, code: {}
     };
   }
@@ -65,6 +65,14 @@
       sell: 1 + gv(s, 'purse') / 100
     };
   }
+
+  /* Atributos de combate. */
+  function stats(s) {
+    var lv = levelFor(s.xp), arm = gv(s, 'armor');
+    return { maxHp: 40 + 10 * (lv - 1) + arm * 10, atk: 6 + 2 * (lv - 1) + gv(s, 'sword'), def: Math.floor((lv - 1) / 2) + arm };
+  }
+  function hp(s) { var m = stats(s).maxHp; if (s.hp < 0 || s.hp > m) s.hp = s.hp < 0 ? m : m; return s.hp; }
+  function gainXp(s, n) { var before = levelFor(s.xp); s.xp += n; var after = levelFor(s.xp); return after > before ? after : 0; }
 
   function canPay(s, cost) {
     return Object.keys(cost || {}).every(function (k) { return (s.inv[k] || 0) >= cost[k]; });
@@ -122,6 +130,6 @@
     } catch (e) { return null; }
   }
 
-  var api = { hasProgress: hasProgress, exportCode: exportCode, importCode: importCode, LEVEL_XP: LEVEL_XP, levelFor: levelFor, levelProgress: levelProgress, newState: newState, load: load, save: save, wipe: wipe, bonus: bonus, canPay: canPay, pay: pay, give: give, complete: complete, gateStatus: gateStatus };
+  var api = { hasProgress: hasProgress, exportCode: exportCode, importCode: importCode, LEVEL_XP: LEVEL_XP, levelFor: levelFor, levelProgress: levelProgress, newState: newState, load: load, save: save, wipe: wipe, bonus: bonus, stats: stats, hp: hp, gainXp: gainXp, canPay: canPay, pay: pay, give: give, complete: complete, gateStatus: gateStatus };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.State = api;
 })(typeof window !== 'undefined' ? window : this);
