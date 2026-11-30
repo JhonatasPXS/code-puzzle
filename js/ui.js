@@ -139,7 +139,15 @@
         el('button', { class: I18n.lang === 'en' ? 'primary' : '', text: 'English', onclick: function () { UI.setLang('en'); } })
       ])]);
       box.appendChild(langRow);
+      var M = window.Mobile;
+      if (M) {
+        var rowB = el('div', { class: 'card row' });
+        rowB.appendChild(el('button', { text: '⛶ ' + t('fullscreen'), onclick: function () { M.fullscreen(); UI.close(); } }));
+        if (!M.standalone()) rowB.appendChild(el('button', { text: '📲 ' + t('install'), onclick: function () { M.install(function (msg) { UI.toast(msg || t('installIos')); }); } }));
+        box.appendChild(rowB);
+      }
       box.appendChild(el('div', { class: 'card muted', text: t('controls') }));
+      box.appendChild(el('div', { class: 'muted', text: t('credits') }));
       var reset = el('button', { text: '🗑 ' + t('reset') });
       reset.onclick = function () {
         reset.textContent = t('resetAsk') + ' ' + t('confirm'); reset.className = 'primary';

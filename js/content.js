@@ -225,6 +225,8 @@
         { x1: 9, y1: 9, x2: 9, y2: 12 }, { x1: 13, y1: 12, x2: 13, y2: 15 }, { x1: 17, y1: 9, x2: 17, y2: 12 },
         { x1: 20, y1: 12, x2: 20, y2: 15 }, { x1: 23, y1: 10, x2: 23, y2: 12 }, { x1: 6, y1: 11, x2: 6, y2: 12 }
       ],
+      houses: [{ x: 2, y: 5, style: 'blue' }, { x: 12, y: 4, style: 'red' }, { x: 20, y: 4, style: 'blue' }, { x: 29, y: 5, style: 'red' }, { x: 29, y: 17, style: 'blue' }],
+      fences: [{ x: 2, y: 8, len: 4, dir: 'h' }, { x: 6, y: 16, len: 5, dir: 'h' }],
       exits: [{ side: 'E', y1: 11, y2: 13, to: 'floresta', spawn: { x: 2, y: 12 } }],
       order: ['vila.c1', 'vila.c2', 'vila.c3', 'vila.c4', 'vila.c5'],
       gate: { level: 3, cost: { wood: 8, stone: 6, crystal: 3 } },
@@ -236,8 +238,8 @@
         { type: 'stone', id: 'vila.c5', x: 23, y: 10 },
         { type: 'shop', x: 7, y: 14 }, { type: 'bench', x: 10, y: 14 },
         { type: 'bridge', x: 25, y: 12, solid: false },
-        { type: 'node', kind: 'tree', x: 4, y: 6 }, { type: 'node', kind: 'tree', x: 7, y: 5 }, { type: 'node', kind: 'tree', x: 11, y: 6 },
-        { type: 'node', kind: 'tree', x: 15, y: 5 }, { type: 'node', kind: 'tree', x: 19, y: 6 }, { type: 'node', kind: 'tree', x: 22, y: 5 },
+        { type: 'node', kind: 'tree', x: 6, y: 6 }, { type: 'node', kind: 'tree', x: 9, y: 5 }, { type: 'node', kind: 'tree', x: 16, y: 6 },
+        { type: 'node', kind: 'tree', x: 18, y: 5 }, { type: 'node', kind: 'tree', x: 24, y: 6 },
         { type: 'node', kind: 'tree', x: 5, y: 19 }, { type: 'node', kind: 'tree', x: 9, y: 20 }, { type: 'node', kind: 'tree', x: 15, y: 19 },
         { type: 'node', kind: 'tree', x: 21, y: 19 }, { type: 'node', kind: 'tree', x: 24, y: 16 },
         { type: 'node', kind: 'rock', x: 13, y: 8 }, { type: 'node', kind: 'rock', x: 25, y: 6 }, { type: 'node', kind: 'rock', x: 3, y: 16 },
@@ -256,6 +258,8 @@
         { side: 'W', y1: 11, y2: 13, to: 'vila', spawn: { x: 31, y: 12 } },
         { side: 'E', y1: 11, y2: 13, to: null }
       ],
+      houses: [{ x: 2, y: 5, style: 'red' }, { x: 28, y: 16, style: 'blue' }],
+      fences: [{ x: 5, y: 16, len: 4, dir: 'h' }],
       order: ['floresta.c1', 'floresta.c2', 'floresta.c3', 'floresta.c4'],
       objects: [
         { type: 'npc', id: 'lia', x: 4, y: 10, name: 'Lia', color: 0x10b981 },

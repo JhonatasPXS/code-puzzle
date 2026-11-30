@@ -9,9 +9,10 @@
     };
   }
 
-  /* g: 'g' grama, 'p' trilha, 'w' água, 'b' ponte. solid[y][x]: bloqueia o jogador. */
+  /* g: 'g' grama, 'p' trilha, 'w' água, 'b' ponte. solid[y][x]: bloqueia o jogador.
+     Casas (3x3) e cercas também bloqueiam. trees/decor trazem o tipo para a arte. */
   function build(R, bridgeBuilt) {
-    var W = R.w, H = R.h, rand = rng(R.seed || 1), g = [], solid = [], keep = [], trees = [], flowers = [];
+    var W = R.w, H = R.h, rand = rng(R.seed || 1), g = [], solid = [], keep = [], trees = [], decor = [];
     var x, y;
     for (y = 0; y < H; y++) { g[y] = []; solid[y] = []; keep[y] = []; for (x = 0; x < W; x++) { g[y][x] = 'g'; solid[y][x] = false; keep[y][x] = false; } }
 
@@ -31,6 +32,17 @@
       }
     }
 
+    (R.houses || []).forEach(function (h) {
+      for (var yy = h.y; yy < h.y + 3; yy++) for (var xx = h.x; xx < h.x + 3; xx++) { solid[yy][xx] = true; keep[yy][xx] = true; }
+      for (var ry = h.y - 1; ry <= h.y + 3; ry++) for (var rx = h.x - 1; rx <= h.x + 3; rx++) if (rx >= 0 && ry >= 0 && rx < W && ry < H) keep[ry][rx] = true;
+    });
+    (R.fences || []).forEach(function (f) {
+      for (var i = 0; i < f.len; i++) {
+        var fx = f.dir === 'h' ? f.x + i : f.x, fy = f.dir === 'v' ? f.y + i : f.y;
+        solid[fy][fx] = true; keep[fy][fx] = true;
+      }
+    });
+
     (R.objects || []).forEach(function (o) { reserve(o.x, o.y, 2); });
     if (R.start) reserve(R.start.x, R.start.y, 2);
 
@@ -42,20 +54,22 @@
 
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       var border = x === 0 || y === 0 || x === W - 1 || y === H - 1;
-      if (border && !exitCell[x + ',' + y]) { trees.push({ x: x, y: y }); solid[y][x] = true; }
+      if (border && !exitCell[x + ',' + y]) { trees.push({ x: x, y: y, k: 'pine' }); solid[y][x] = true; }
     }
 
-    var dens = R.treeDensity || 0.12;
+    var dens = R.treeDensity || 0.12, forest = R.theme === 'forest';
     for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
       if (g[y][x] !== 'g' || keep[y][x] || solid[y][x]) continue;
       var r = rand();
-      if (r < dens) { trees.push({ x: x, y: y }); solid[y][x] = true; }
-      else if (r < dens + 0.07) flowers.push({ x: x, y: y });
+      if (r < dens) { trees.push({ x: x, y: y, k: 'pine' }); solid[y][x] = true; }
+      else if (r < dens + 0.035) { decor.push({ x: x, y: y, k: 'bush' }); solid[y][x] = true; }
+      else if (r < dens + 0.035 + (forest ? 0.05 : 0.02)) decor.push({ x: x, y: y, k: 'mush' });
+      else if (r < dens + 0.035 + (forest ? 0.05 : 0.02) + 0.03) decor.push({ x: x, y: y, k: 'sprout' });
     }
 
     (R.objects || []).forEach(function (o) { if (o.solid !== false) solid[o.y][o.x] = true; });
 
-    return { W: W, H: H, g: g, solid: solid, trees: trees, flowers: flowers };
+    return { W: W, H: H, g: g, solid: solid, trees: trees, decor: decor, houses: R.houses || [], fences: R.fences || [] };
   }
 
   var api = { build: build };

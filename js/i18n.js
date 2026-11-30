@@ -24,7 +24,7 @@
       errorLine: 'Erro: {e}', gotExpected: 'Saída: {got}\nEsperado: {expect}', caseFail: '{call} deu {got}, esperado {expect}', caseErr: '{call} falhou: {e}',
       timeout: 'O código demorou demais (laço infinito?).', pyFail: 'Não foi possível carregar o Python. Verifique a internet e tente de novo.',
       reward: 'Recompensa', levelUp: 'Subiu para o nível {n}!',
-      language: 'Idioma', save: 'Salvar', reset: 'Apagar progresso', resetAsk: 'Apagar todo o progresso? Isso não pode ser desfeito.', confirm: 'Confirmar',
+      language: 'Idioma', fullscreen: 'Tela cheia', install: 'Instalar app', installIos: 'No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".', credits: 'Arte: Kenney (CC0) · kenney.nl', save: 'Salvar', reset: 'Apagar progresso', resetAsk: 'Apagar todo o progresso? Isso não pode ser desfeito.', confirm: 'Confirmar',
       controls: 'Joystick: andar. Botão de ação: interagir.', placeholder: 'Escreva seu código Python aqui'
     },
     en: {
@@ -50,7 +50,7 @@
       errorLine: 'Error: {e}', gotExpected: 'Output: {got}\nExpected: {expect}', caseFail: '{call} gave {got}, expected {expect}', caseErr: '{call} failed: {e}',
       timeout: 'The code took too long (infinite loop?).', pyFail: 'Could not load Python. Check your connection and try again.',
       reward: 'Reward', levelUp: 'Reached level {n}!',
-      language: 'Language', save: 'Save', reset: 'Erase progress', resetAsk: 'Erase all progress? This cannot be undone.', confirm: 'Confirm',
+      language: 'Language', fullscreen: 'Fullscreen', install: 'Install app', installIos: 'On iPhone: tap Share, then "Add to Home Screen".', credits: 'Art: Kenney (CC0) · kenney.nl', save: 'Save', reset: 'Erase progress', resetAsk: 'Erase all progress? This cannot be undone.', confirm: 'Confirm',
       controls: 'Joystick: move. Action button: interact.', placeholder: 'Write your Python code here'
     }
   };

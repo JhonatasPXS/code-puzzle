@@ -3,7 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#2b1f2e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Code Quest">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="icon" href="assets/icon-192.png">
   <title>Code Quest</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -17,13 +24,15 @@
     </div>
     <div id="hudRegion" class="pill"></div>
     <div class="hud-right">
+      <button class="icon" id="btnFs" aria-label="Fullscreen">⛶</button>
       <button class="icon" id="btnBag" aria-label="Bag">🎒</button>
       <button class="icon" id="btnMenu" aria-label="Menu">☰</button>
     </div>
   </div>
   <div id="xpbar"><div id="xpfill"></div></div>
 
-  <div id="joy"><div id="knob"></div></div>
+  <div id="joy"></div>
+  <div id="joybase"><div id="knob"></div></div>
   <button id="act" aria-label="Action" hidden></button>
   <div id="toast"></div>
 
@@ -38,6 +47,7 @@
   <script src="js/pyrunner.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/world.js"></script>
+  <script src="js/mobile.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

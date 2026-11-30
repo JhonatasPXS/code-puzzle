@@ -11,18 +11,25 @@
     window.addEventListener('keyup', function (e) { if (KEYMAP[e.key]) keys[KEYMAP[e.key]] = false; });
     window.addEventListener('blur', function () { keys = {}; });
 
-    var pad = document.getElementById('joy'), knob = document.getElementById('knob'), pid = null, R = 48;
+    var pad = document.getElementById('joy'), base = document.getElementById('joybase'), knob = document.getElementById('knob'), pid = null, R = 52, ox = 0, oy = 0;
+    function place(x, y) {
+      var w = base.offsetWidth || 128;
+      base.style.left = (x - w / 2) + 'px'; base.style.bottom = (window.innerHeight - y - w / 2) + 'px';
+    }
     function move(e) {
-      var r = pad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      var len = Math.hypot(dx, dy) || 1, k = Math.min(len, R) / len;
+      var dx = e.clientX - ox, dy = e.clientY - oy, len = Math.hypot(dx, dy) || 1, k = Math.min(len, R) / len;
       knob.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
       var m = Math.min(len, R) / R;
-      joy.x = len < 10 ? 0 : (dx / len) * m; joy.y = len < 10 ? 0 : (dy / len) * m;
+      joy.x = len < 8 ? 0 : (dx / len) * m; joy.y = len < 8 ? 0 : (dy / len) * m;
     }
-    function end() { pid = null; joy.x = 0; joy.y = 0; knob.style.transform = ''; }
-    pad.addEventListener('pointerdown', function (e) { pid = e.pointerId; pad.setPointerCapture(pid); move(e); e.preventDefault(); });
+    function end() { pid = null; joy.x = 0; joy.y = 0; knob.style.transform = ''; base.classList.remove('on'); base.style.left = ''; base.style.bottom = ''; }
+    pad.addEventListener('pointerdown', function (e) {
+      if (pid !== null) return;
+      pid = e.pointerId; pad.setPointerCapture(pid); ox = e.clientX; oy = e.clientY; place(ox, oy); base.classList.add('on'); move(e); e.preventDefault();
+    });
     pad.addEventListener('pointermove', function (e) { if (e.pointerId === pid) move(e); });
     pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+    document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     return {
       vec: function () {
@@ -35,12 +42,14 @@
 
   UI.init(G);
   document.getElementById('btnBag').addEventListener('click', function () { UI.bag(); });
+  document.getElementById('btnFs').addEventListener('click', function () { Mobile.fullscreen(); });
   document.getElementById('btnMenu').addEventListener('click', function () { UI.menu(); });
   var act = document.getElementById('act');
   act.addEventListener('pointerdown', function (e) { e.preventDefault(); G.act(); });
   document.getElementById('overlay').addEventListener('pointerdown', function (e) { if (e.target.id === 'overlay') UI.close(); });
   document.documentElement.lang = I18n.lang === 'pt' ? 'pt-BR' : 'en';
 
+  Mobile.init();
   window.game = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', backgroundColor: '#0b1220',
     scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },

@@ -54,3 +54,9 @@ Roda as soluções de referência de cada desafio em Python de verdade, confirma
 ## Adicionar conteúdo / Add content
 
 Novo desafio: acrescente em `CH` (content.js) com `lesson`, `task`, `starter`, `check` e `hints`, inclua o id em `order` de uma região e um objeto `stone` no mapa. Depois adicione a solução de referência em `tests/content.test.js` e rode os testes.
+
+## Celular / PWA
+Funciona em tela cheia (botão ⛶ ou "Instalar app"), joystick flutuante, vibração, tela sempre ligada, teclado virtual e modo offline (service worker). No iPhone: Compartilhar → Adicionar à Tela de Início.
+
+## Créditos
+Arte: [Kenney](https://kenney.nl) — Tiny Town e Tiny Dungeon (CC0). Água, ponte, runas e equipamentos desenhados em código.
